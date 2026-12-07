@@ -1,0 +1,35 @@
+{
+  "name": "pushpilot",
+  "version": "0.1.0",
+  "description": "A safe, beginner-friendly assistant that sets up Git and pushes your code to GitHub – asks before every change and blocks secret leaks.",
+  "type": "module",
+  "bin": {
+    "pushpilot": "bin/pushpilot.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/pushpilot.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "git",
+    "github",
+    "cli",
+    "beginner",
+    "setup",
+    "push",
+    "secrets",
+    "security"
+  ],
+  "author": "Suprabha Ghosh (https://github.com/PythonHacker199)",
+  "license": "MIT"
+}
