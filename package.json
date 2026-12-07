@@ -1,24 +1,22 @@
 {
-  "name": "pushpilot",
-  "version": "0.1.0",
-  "description": "A safe, beginner-friendly assistant that sets up Git and pushes your code to GitHub – asks before every change and blocks secret leaks.",
+  "name": "pushpilot-monorepo",
+  "version": "0.2.0",
+  "private": true,
+  "description": "PushPilot – a safe, beginner-friendly assistant that sets up Git and pushes your code to GitHub. Shared TypeScript core + CLI.",
   "type": "module",
-  "bin": {
-    "pushpilot": "bin/pushpilot.js"
-  },
-  "files": [
-    "bin",
-    "src",
-    "README.md",
-    "SECURITY.md",
-    "LICENSE"
+  "workspaces": [
+    "packages/core",
+    "packages/cli"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "start": "node bin/pushpilot.js",
-    "test": "node --test"
+    "start": "node --conditions=source packages/cli/src/bin.ts",
+    "test": "node --conditions=source --test \"packages/*/test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p packages/core && tsc -p packages/cli",
+    "check": "npm run typecheck && npm test"
   },
   "keywords": [
     "git",
@@ -31,5 +29,9 @@
     "security"
   ],
   "author": "Suprabha Ghosh (https://github.com/PythonHacker199)",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
 }

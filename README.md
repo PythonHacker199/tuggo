@@ -42,12 +42,15 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 ```bash
 git clone https://github.com/PythonHacker199/pushpilot.git
 cd pushpilot
-npm link          # makes the `pushpilot` command available everywhere
+npm install                 # TypeScript compiler (development only)
+npm run build
+npm link -w packages/cli    # makes `pushpilot` (and the short `pp`) available everywhere
 ```
 
-Or run it without installing: `node bin/pushpilot.js <command>`.
+Or run it from source without building: `npm start -- <command>` (for example `npm start -- doctor`).
 
-PushPilot has **zero dependencies** – nothing else is downloaded.
+PushPilot has **zero runtime dependencies** – the installed tool uses only Node.js itself.
+TypeScript is needed only to build it.
 
 ## Use
 
@@ -81,8 +84,17 @@ add the comment `pushpilot:allow` on that line.
 ## Development
 
 ```bash
-npm test          # unit + end-to-end tests (uses temp folders, no network)
+npm test            # unit, engine and end-to-end tests (temp folders, no network)
+npm run typecheck   # strict TypeScript check of all packages and tests
+npm run build       # compile to packages/*/dist
 ```
+
+The code is split in two packages:
+
+- `packages/core` (`@pushpilot/core`) – the engine: Git queries, the secret scanner, platform setup,
+  and the doctor/setup/push workflows. It never prints or prompts; it talks to the user through an
+  `Interaction` interface, so the same core can later power a VS Code extension and a desktop app.
+- `packages/cli` (`pushpilot`) – the terminal interface: prompts, colours and commands.
 
 How it is built, the decision log and the roadmap are in [docs/NOTES.md](docs/NOTES.md).
 

@@ -1,17 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { c, closePrompts, AbortError } from './ui.js';
-import { createRunner } from './run.js';
-import { doctor } from './commands/doctor.js';
-import { setup } from './commands/setup.js';
-import { push } from './commands/push.js';
-import { scan } from './commands/scan.js';
-
-const COMMANDS = { doctor, setup, push, scan };
+import { createEngine } from '@pushpilot/core';
+import { c, closePrompts, AbortError } from './terminal.ts';
+import { createTerminalInteraction } from './interaction.ts';
+import { COMMANDS } from './commands.ts';
 
 const HELP = `${c.bold('PushPilot')} – set up Git and push to GitHub, safely.
 
-${c.bold('Usage:')} pushpilot <command> [options]
+${c.bold('Usage:')} pushpilot <command> [options]     ${c.dim('(short name: pp)')}
 
 ${c.bold('Commands:')}
   doctor    Check your Git and GitHub setup (read-only)
@@ -29,12 +25,13 @@ PushPilot asks before every change, never asks for your password or
 token, never force-pushes, and talks to GitHub only through git and the
 official GitHub CLI.`;
 
-function version() {
-  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+function version(): string {
+  // ../package.json is the CLI package's manifest from both src/ and dist/.
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
   return pkg.version;
 }
 
-export async function main(argv) {
+export async function main(argv: string[]): Promise<number> {
   const major = Number(process.versions.node.split('.')[0]);
   if (major < 20) {
     console.error(`PushPilot needs Node.js 20 or newer (you have ${process.versions.node}).`);
@@ -54,7 +51,7 @@ export async function main(argv) {
       },
     });
   } catch (error) {
-    console.error(c.red(error.message));
+    console.error(c.red((error as Error).message));
     console.log(HELP);
     return 2;
   }
@@ -70,25 +67,25 @@ export async function main(argv) {
     if (!name && !values.help) console.log(`\nNew here? Start with: ${c.cyan('pushpilot doctor')}`);
     return 0;
   }
-  const command = COMMANDS[name];
+  const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!command) {
     console.error(c.red(`Unknown command: ${name}`));
     console.log(HELP);
     return 2;
   }
 
-  const runner = createRunner({ dryRun: values['dry-run'], assumeYes: values.yes });
-  if (runner.dryRun) console.log(c.yellow('Dry run: commands are shown but nothing is changed.\n'));
+  const engine = createEngine({ dryRun: values['dry-run'], assumeYes: values.yes, ui: createTerminalInteraction() });
+  if (engine.dryRun) console.log(c.yellow('Dry run: commands are shown but nothing is changed.\n'));
 
   try {
-    return await command(runner);
+    return await command(engine);
   } catch (error) {
     if (error instanceof AbortError) {
       console.log(c.yellow(`\n${error.message} Stopped – steps already confirmed stay done; nothing else was changed.`));
       return 1;
     }
-    console.error(c.red(`\nUnexpected error: ${error.message}`));
-    if (process.env.PUSHPILOT_DEBUG) console.error(error.stack);
+    console.error(c.red(`\nUnexpected error: ${(error as Error).message}`));
+    if (process.env.PUSHPILOT_DEBUG) console.error((error as Error).stack);
     return 1;
   } finally {
     closePrompts();

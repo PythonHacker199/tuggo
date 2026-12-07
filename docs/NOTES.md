@@ -22,7 +22,7 @@ Target users: students and first-time developers (like 1st-year club members) wh
 | # | Rule | How it's enforced |
 |---|------|-------------------|
 | 1 | **Never handle credentials.** No passwords, no tokens typed into PushPilot. | Login is delegated to `gh auth login --web` (browser device flow) and Git's own credential helper. PushPilot only checks *whether* you're logged in. |
-| 2 | **Ask before every change.** | All write actions go through one function (`step()` in `src/run.js`) that prints the exact command and asks for confirmation. `--dry-run` only prints. |
+| 2 | **Ask before every change.** | Every change is a `Step` run by the core engine (`packages/core/src/engine.ts`): preview → approval by risk level (high risk = type a word, even with `--yes`) → re-check the repo hasn't changed since the preview → run. `--dry-run` only previews. |
 | 3 | **Never run commands through a shell.** | `spawn(cmd, args, { shell: false })`. User text (commit messages, repo names) is passed as an argument, so it can't inject commands. |
 | 4 | **Never commit secrets.** | Staged files are scanned before every commit. High-risk findings block the commit; the user can unstage the file and add it to `.gitignore`. |
 | 5 | **Never print a secret in full.** | Findings are masked (`ghp_****`). |
@@ -45,16 +45,18 @@ Target users: students and first-time developers (like 1st-year club members) wh
 
 ## 4. How it's built
 
-- **Node.js ≥ 20, plain JavaScript (ESM), zero dependencies.** Uses `node:child_process`, `node:readline/promises`, `node:util` (`parseArgs`), `node:test`.
-- `bin/pushpilot.js`: entry point.
-- `src/cli.js`: parses arguments, picks the command.
-- `src/ui.js`: prompts (ask, confirm, choose) and colours (respects `NO_COLOR`).
-- `src/run.js`: the only place commands are executed; `run()` for read-only checks, `step()` for changes (confirm and dry-run live here).
-- `src/secrets.js`: risky file names and secret patterns, masking.
-- `src/git.js`: small helpers around Git (is it a repo, current branch, remote…).
-- `src/platform.js`: OS detection, install commands, editor list, Windows PATH fix.
-- `src/commands/doctor.js`, `setup.js`, `push.js`, `scan.js`: the flows.
-- `test/`: unit tests for the scanner and helpers, plus an integration test that runs real Git in a temp folder.
+- **Node.js ≥ 20, TypeScript (strict, ESM), zero runtime dependencies.** npm workspaces; TypeScript is a dev dependency only. Tests run the `.ts` sources directly (Node type stripping, `--conditions=source`); `npm run build` compiles to `dist/`.
+- **`packages/core` (`@pushpilot/core`) – no UI code:**
+  - `types.ts`: `Step`, `Plan`, `Outcome`, `Finding`, `Check`, and the `Interaction` interface every UI implements.
+  - `engine.ts`: runs plans – preview, approval by risk (low / medium / high), stale-plan check, backups, stop on failure.
+  - `exec/run.ts`: the only place programs are started (`shell: false`); `exec/fingerprint.ts`: repo-state hash.
+  - `git/queries.ts`, `git/helpers.ts`: Git reads, URL/name/email validation, `.gitignore` helpers.
+  - `safety/secrets.ts`: risky file names, secret patterns, masking, large-file check.
+  - `platform/platform.ts`: OS detection, install plans, editors, Windows PATH fix.
+  - `explain/push-errors.ts`: push failures in plain English.
+  - `workflows/doctor.ts`, `setup.ts`, `push.ts`: the flows, built from steps.
+- **`packages/cli` (`pushpilot`, alias `pp`):** `terminal.ts` (prompts, colours), `interaction.ts` (the terminal `Interaction`), `commands.ts`, `main.ts`, `bin.ts`.
+- **Tests:** `packages/core/test` (scanner, helpers, engine contract) and `packages/cli/test` (end-to-end runs of the real CLI against temp repos, with a local bare repo standing in for GitHub).
 
 ### Decisions log
 
@@ -66,6 +68,9 @@ Target users: students and first-time developers (like 1st-year club members) wh
 | 7 Dec 2026 | Private repos by default | A beginner's first push is more likely to leak something than to need to be public. |
 | 7 Dec 2026 | Block (not just warn) on high-risk secrets | A warning gets clicked through; a leaked key can't be un-leaked. |
 | 7 Dec 2026 | PowerShell `[Environment]::SetEnvironmentVariable` for PATH, not `setx` | `setx` silently cuts PATH at 1024 characters. |
+| 7 Dec 2026 | v2: TypeScript core shared by CLI, VS Code and desktop (not a Python core) | One language for the core and all interfaces; the VS Code extension can import the core directly; the v0.1 code and tests carried over. See ARCHITECTURE-V2.md §4.1. |
+| 7 Dec 2026 | The core never prints or prompts | It calls an `Interaction` interface. Each UI implements it, so the safety rules live in one place and every UI gets them. |
+| 7 Dec 2026 | Re-check the repo right before running an approved plan | If files changed between preview and approval, the plan is refused and shown again, so nothing runs on a state the user didn't see. |
 
 ## 5. Roadmap
 
@@ -101,7 +106,7 @@ Target users: students and first-time developers (like 1st-year club members) wh
 
 ## 7. Ideas parking lot
 
-- Detect large files (> 50 MB) before push and suggest Git LFS.
+- ~~Detect large files (> 50 MB) before push and suggest Git LFS.~~ Done in v2 phase 1: warn above 50 MB, block above 100 MB.
 - Warn when committing `node_modules/`, `venv/`, build folders.
 - "Explain this error" mode for common Git errors.
 - A club workshop: "Your first push in 5 minutes with PushPilot".
@@ -109,3 +114,5 @@ Target users: students and first-time developers (like 1st-year club members) wh
 ## 8. Dev log
 
 - **7 Dec 2026:** Idea, safety contract and architecture written. MVP scaffolded: doctor, setup, push, scan, secret scanner, tests.
+- **7 Dec 2026:** v0.1 pushed to a private GitHub repo. v2 blueprint (CLI + desktop + VS Code on one shared core) audited. See [ARCHITECTURE-V2.md](ARCHITECTURE-V2.md) for the audit, gap analysis and migration plan. Open decision: core language (TypeScript vs Python).
+- **7 Dec 2026:** Decision: **TypeScript core**. v2 phase 1 done: npm workspaces with `packages/core` and `packages/cli`; every change now runs through the plan/step engine (risk levels, stale-plan check, backups); large-file check added; old `src/`, `bin/`, `test/` removed. 51 tests pass (the 39 v0.1 tests ported, plus 12 engine tests); typecheck and build clean; secret self-scan clean. Not committed yet.

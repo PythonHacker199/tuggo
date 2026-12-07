@@ -1,0 +1,19 @@
+{
+  "name": "@pushpilot/core",
+  "version": "0.2.0",
+  "private": true,
+  "description": "PushPilot shared engine: git queries, safety checks, plans and workflows. No UI code.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

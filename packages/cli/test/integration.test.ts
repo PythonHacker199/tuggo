@@ -10,11 +10,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-const BIN = fileURLToPath(new URL('../bin/pushpilot.js', import.meta.url));
+const BIN = fileURLToPath(new URL('../src/bin.ts', import.meta.url));
 const TOKEN = 'gh' + 'p_' + 'Q7w'.repeat(12); // fake, assembled at runtime
 
-let base;
-let env;
+let base: string;
+let env: NodeJS.ProcessEnv;
 let counter = 0;
 
 before(() => {
@@ -47,7 +47,7 @@ after(() => {
   }
 });
 
-function makeRepo(files = {}) {
+function makeRepo(files: Record<string, string> = {}) {
   const dir = join(base, `repo-${++counter}`);
   mkdirSync(dir);
   git(dir, 'init', '-q', '-b', 'main');
@@ -55,12 +55,12 @@ function makeRepo(files = {}) {
   return dir;
 }
 
-function git(cwd, ...args) {
+function git(cwd: string, ...args: string[]) {
   return spawnSync('git', args, { cwd, env, encoding: 'utf8' });
 }
 
-function cli(cwd, args, input = '') {
-  return spawnSync(process.execPath, [BIN, ...args], { cwd, env, input, encoding: 'utf8', timeout: 60_000 });
+function cli(cwd: string, args: string[], input = '') {
+  return spawnSync(process.execPath, ['--conditions=source', BIN, ...args], { cwd, env, input, encoding: 'utf8', timeout: 60_000 });
 }
 
 test('scan blocks a staged secret and never prints it', () => {
@@ -81,7 +81,7 @@ test('doctor is read-only', () => {
   const repo = makeRepo({ 'a.txt': 'a\n' });
   const before = git(repo, 'status', '--porcelain').stdout;
   const r = cli(repo, ['doctor']);
-  assert.ok([0, 1].includes(r.status), r.stdout + r.stderr);
+  assert.ok([0, 1].includes(r.status ?? -1), r.stdout + r.stderr);
   assert.match(r.stdout, /Git installed/);
   assert.match(r.stdout, /Commit name set/);
   assert.equal(git(repo, 'status', '--porcelain').stdout, before);
@@ -149,7 +149,7 @@ test('push removes a secret file from the commit, ignores it, and pushes the res
 
 test('push refuses to turn the home folder into a repository', () => {
   const home = join(base, 'home');
-  const r = spawnSync(process.execPath, [BIN, 'push'], {
+  const r = spawnSync(process.execPath, ['--conditions=source', BIN, 'push'], {
     cwd: home, env: { ...env, HOME: home, USERPROFILE: home }, input: '', encoding: 'utf8', timeout: 60_000,
   });
   assert.equal(r.status, 1, r.stdout + r.stderr);

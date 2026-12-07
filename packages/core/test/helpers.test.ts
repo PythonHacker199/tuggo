@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import {
   buildIgnoreBlock, describeStatus, hasCredentialsInUrl, ignoreRuleFor, isValidEmail, missingIgnoreLines,
   noreplyEmail, parseGitHubUrl, parsePorcelainZ, redactUrl, sanitizeRepoName, validateRepoName,
-} from '../src/git.js';
-import { appendToPath, currentOs, installPlan, pathContains } from '../src/platform.js';
-import { parseSelection } from '../src/ui.js';
-import { formatCommand, run } from '../src/run.js';
+} from '../src/git/helpers.ts';
+import { appendToPath, currentOs, installPlan, pathContains } from '../src/platform/platform.ts';
+import { formatCommand, run } from '../src/exec/run.ts';
 
 test('parseGitHubUrl accepts https and ssh forms', () => {
   for (const url of [
@@ -88,20 +87,13 @@ test('PATH helpers', () => {
   assert.equal(currentOs('darwin'), 'mac');
 });
 
-test('install plans', () => {
-  assert.deepEqual(installPlan('git', 'windows', { hasWinget: true }).args, ['install', '--id', 'Git.Git', '-e', '--source', 'winget']);
-  assert.equal(installPlan('gh', 'windows', { hasWinget: false }).kind, 'manual');
-  assert.deepEqual(installPlan('gh', 'mac', { hasBrew: true }).args, ['install', 'gh']);
-  assert.equal(installPlan('git', 'linux').kind, 'manual');
-});
+const argsOf = (plan: ReturnType<typeof installPlan>) => (plan.kind === 'manual' ? null : plan.args);
 
-test('parseSelection', () => {
-  assert.deepEqual(parseSelection('1,3-4', 5), [0, 2, 3]);
-  assert.deepEqual(parseSelection(' 2 , 2 ', 5), [1]);
-  assert.equal(parseSelection('0', 5), null);
-  assert.equal(parseSelection('6', 5), null);
-  assert.equal(parseSelection('4-2', 5), null);
-  assert.equal(parseSelection('abc', 5), null);
+test('install plans', () => {
+  assert.deepEqual(argsOf(installPlan('git', 'windows', { hasWinget: true })), ['install', '--id', 'Git.Git', '-e', '--source', 'winget']);
+  assert.equal(installPlan('gh', 'windows', { hasWinget: false }).kind, 'manual');
+  assert.deepEqual(argsOf(installPlan('gh', 'mac', { hasBrew: true })), ['install', 'gh']);
+  assert.equal(installPlan('git', 'linux').kind, 'manual');
 });
 
 test('formatCommand quotes only when needed', () => {

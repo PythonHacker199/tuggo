@@ -1,0 +1,19 @@
+{
+  "name": "pushpilot",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Set up Git and push to GitHub safely – asks before every change and blocks secret leaks.",
+  "type": "module",
+  "bin": {
+    "pushpilot": "dist/bin.js",
+    "pp": "dist/bin.js"
+  },
+  "files": ["dist"],
+  "dependencies": {
+    "@pushpilot/core": "0.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

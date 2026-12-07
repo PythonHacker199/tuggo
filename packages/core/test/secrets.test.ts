@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkFileName, isRiskyFileName, mask, scanText } from '../src/secrets.js';
+import { checkFileName, isRiskyFileName, mask, scanText } from '../src/safety/secrets.ts';
 
 // Fake tokens are assembled at runtime so this file never contains a
 // real-looking secret (and GitHub push protection never trips on it).
@@ -79,7 +79,7 @@ test('risky file names', () => {
 });
 
 test('.npmrc is a warning, not a block', () => {
-  assert.equal(checkFileName('.npmrc').severity, 'warn');
+  assert.equal(checkFileName('.npmrc')?.severity, 'warn');
   assert.equal(isRiskyFileName('.npmrc'), false);
 });
 
