@@ -35,15 +35,24 @@ export function printChanges(items: ChangeListItem[]): void {
   if (items.length > MAX_LISTED) console.log(c.dim(`  … and ${items.length - MAX_LISTED} more`));
 }
 
-export function createTerminalInteraction(): Interaction {
+export interface TerminalOptions {
+  /** Send messages to stderr, so stdout carries only data (used with --json). */
+  toStderr?: boolean;
+}
+
+export function createTerminalInteraction({ toStderr = false }: TerminalOptions = {}): Interaction {
+  const log = toStderr ? (text: string) => console.error(text) : (text: string) => console.log(text);
   return {
-    heading: t.heading,
-    say: (text) => console.log(text),
-    info: (text) => console.log(`${icons.info} ${text}`),
-    success: (text) => console.log(`${icons.ok} ${text}`),
-    warn: (text) => console.log(c.yellow(text)),
-    error: (text) => console.log(c.red(text)),
-    note: (text) => console.log(c.dim(text)),
+    heading: (text) => {
+      log('');
+      log(c.bold(text));
+    },
+    say: (text) => log(text),
+    info: (text) => log(`${icons.info} ${text}`),
+    success: (text) => log(`${icons.ok} ${text}`),
+    warn: (text) => log(c.yellow(text)),
+    error: (text) => log(c.red(text)),
+    note: (text) => log(c.dim(text)),
 
     findings: printFindings,
     changes: printChanges,

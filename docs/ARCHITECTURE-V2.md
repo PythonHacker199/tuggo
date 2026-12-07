@@ -234,7 +234,7 @@ Each phase ends with all tests green and a working tool. Nothing is thrown away 
 |---|---|---|
 | **0. Decide** ✅ | Choose the core language (§4.1) | Decision recorded in NOTES.md |
 | **1. Core extraction** ✅ | npm workspaces; move `git`, `secrets`, `platform`, `run` into `packages/core`; introduce `Plan`/`Step`/`Outcome` and the executor with fingerprint re-validation; port `doctor`, `scan`, `push` to plan/execute; CLI renders plans | Same behaviour as v0.1, all 39 tests pass, new executor tests (approve, cancel, stale-plan refusal) |
-| **2. CLI v2** | P0 commands: overview, `init`, `status`, `stage`, `save` (+ message suggestion), `push`, `pull`, `sync`, `history`, `diff`, `branch`; large-file check; `--json`; `pushpilot rpc` | Each command has an end-to-end test on temp repos, incl. diverged and conflict cases for `sync` |
+| **2. CLI v2** ✅ (except `rpc`) | P0 commands: overview, `init`, `status`, `stage`, `save` (+ message suggestion), `push`, `pull`, `sync`, `history`, `diff`, `branch`; large-file check; `--json`; `pushpilot rpc` | Each command has an end-to-end test on temp repos, incl. diverged and conflict cases for `sync` |
 | **3. VS Code extension** | Sidebar (repo, changes, suggested commit, branches, quick actions), status-bar branch, commands, approvals as modals, VS Code GitHub auth | Published privately as `.vsix`; works on a sample repo; extension tests via `@vscode/test-electron` |
 | **4. Desktop** | Tauri + React: overview, changes + diff, history graph, branches, Ctrl+K palette; core as stdio sidecar | Windows build runs on a clean machine; macOS/Linux builds in CI |
 | **5. GitHub features** | PRs, CI status, releases via `gh` | – |
@@ -262,6 +262,27 @@ Result: 51 tests pass (39 ported, 12 engine).
 8. CLI: move `ui.js`; add `render/plan.ts` that prints steps and asks per risk level.
 9. Port tests; add executor tests.
 10. Update README, NOTES decision log.
+
+### Phase 2 – done except `pushpilot rpc`
+
+- New core workflows:
+  - `repo.ts`: summary and next step.
+  - `init.ts`, `stage.ts` and `save.ts`, split out of `push.ts`.
+  - `sync.ts`, `branch.ts`, `inspect.ts`.
+  - New Git queries: ahead/behind, log, branches, operation in progress, conflicted files.
+- `save` suggests the message locally (§5.3):
+  - The type comes from the kinds of files changed, and the scope from the most common folder.
+  - When only source files were edited, it asks the user for the type.
+- `sync` (§5.4):
+  - The fetch is medium risk, so it is approved like any other step.
+  - Refuses to start while tracked changes are unsaved.
+  - Fast-forwards when it can; otherwise merges (the default) or rebases.
+  - On a conflict it stops and explains how to finish or abort.
+  - Unrelated histories need the word "merge" typed.
+  - Pushes with `HEAD:<branch.X.merge>`, then checks that it is in step (0 ahead, 0 behind).
+- `--json` for the read-only commands; human messages go to stderr.
+- Tests: 78 pass (27 new). The end-to-end `sync` tests cover a fast-forward, a diverged merge, a diverged rebase, and a full conflict cycle (markers → early save refused → fix → merge commit → push), each against a local bare remote.
+- Moved to its own slice: `pushpilot rpc`. JSON-RPC over stdin/stdout, where approvals become request/response messages.
 
 ---
 

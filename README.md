@@ -33,7 +33,13 @@ PushPilot handles all of these, and explains each step in plain English.
 | **`pushpilot setup`** | Installs Git and GitHub CLI if missing (winget on Windows, Homebrew on macOS, instructions on Linux), fixes your PATH, sets name/email (offers GitHub's private *noreply* email), recommended defaults and your editor/IDE (VS Code, Cursor, JetBrains, Sublime, Notepad++, Notepad, Nano, Vim), then signs you in to GitHub in the browser. |
 | **`pushpilot push`** | Creates the repo if needed, adds a safe `.gitignore`, lets you pick files, scans them for secrets, commits, creates a **private** GitHub repo (or connects an existing one) and pushes. If GitHub has newer commits it pulls them in safely – it never force-pushes. |
 | **`pushpilot scan`** | Scans staged files for secrets. Exit code 1 if it finds one, so it can be used in scripts. |
+| **`pushpilot`** (no command) | Overview of the repo you're in: branch, whether you're in step with GitHub, what changed, and the one next step to take. |
+| **`pushpilot save`** | Pick files, scan them for secrets, and commit with a suggested message (`feat(auth): add login.ts`) worked out on your computer from what changed. |
+| **`pushpilot sync`** | Fetch, bring in GitHub's changes (fast-forward, merge or rebase, your choice), then push. On a conflict it stops, tells you which files to fix and how to finish. Never force-pushes. |
+| **`pushpilot pull`** | The same as `sync`, without the push. |
+| **`status`, `history`, `diff`, `branch`** | Plain-English status, a commit graph, changes with any secrets masked, and create / switch / delete branches (deleting unsaved work needs you to type the branch name). |
 | **`--dry-run`** | Shows every command without running anything. |
+| **`--json`** | Machine-readable output for `status`, `history`, `diff`, `branch`, `doctor` and `scan`. |
 
 ## Install
 
@@ -61,7 +67,17 @@ cd my-project
 pushpilot push        # upload my project to GitHub
 ```
 
-Try `pushpilot push --dry-run` first to see exactly what would happen.
+Every day after that:
+
+```bash
+pushpilot             # where am I, and what should I do next?
+pushpilot save        # commit my changes (with a suggested message)
+pushpilot sync        # get GitHub's changes and upload mine
+pushpilot history     # what happened so far
+pushpilot branch new my-idea
+```
+
+Add `--dry-run` to any command to see exactly what would happen first.
 
 ## Safety promises
 
@@ -92,7 +108,7 @@ npm run build       # compile to packages/*/dist
 The code is split in two packages:
 
 - `packages/core` (`@pushpilot/core`) – the engine: Git queries, the secret scanner, platform setup,
-  and the doctor/setup/push workflows. It never prints or prompts; it talks to the user through an
+  and the workflows (doctor, setup, init, stage, save, push, sync, branch, diff, history). It never prints or prompts; it talks to the user through an
   `Interaction` interface, so the same core can later power a VS Code extension and a desktop app.
 - `packages/cli` (`pushpilot`) – the terminal interface: prompts, colours and commands.
 

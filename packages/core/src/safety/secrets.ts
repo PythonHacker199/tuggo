@@ -139,6 +139,33 @@ export function scanText(file: string, text: string): Finding[] {
   return findings;
 }
 
+/**
+ * Mask every secret value in a block of text (for example a diff) before it is
+ * shown. Private-key bodies are replaced as a whole. Placeholders stay visible.
+ */
+export function maskSecrets(text: string): string {
+  let inKey = false;
+  return text.split('\n').map((line) => {
+    if (inKey) {
+      if (/-----END [A-Z0-9 ]*PRIVATE KEY/.test(line)) inKey = false;
+      else return line.replace(/^([+\- ]?).*$/, '$1[private key hidden by PushPilot]');
+    }
+    if (/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY/.test(line)) inKey = true;
+    let masked = line;
+    for (const rule of CONTENT_RULES) {
+      if (rule.showMatch) continue;
+      masked = masked.replace(rule.re, (match: string, ...rest: unknown[]) => {
+        const groups = rest.at(-1);
+        const secret = typeof groups === 'object' && groups !== null ? (groups as Record<string, string | undefined>)['secret'] : undefined;
+        const value = secret ?? match;
+        if (PLACEHOLDER.test(value) || /^(.)\1+$/.test(value)) return match;
+        return match.replace(value, mask(value));
+      });
+    }
+    return masked;
+  }).join('\n');
+}
+
 /** Files staged for the next commit (added, copied, modified, renamed). */
 export async function listStaged(repo: CanCheck): Promise<string[]> {
   const result = await repo.check('git', ['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR']);

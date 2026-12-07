@@ -1,5 +1,7 @@
 // Read-only queries against git and the GitHub CLI. Nothing here changes anything.
 
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import type { CanCheck } from '../exec/run.ts';
 import type { ChangeEntry } from '../types.ts';
 import { parsePorcelainZ } from './helpers.ts';
@@ -93,4 +95,115 @@ export async function trackedFiles(r: CanCheck): Promise<string[]> {
 export async function hasStagedChanges(r: CanCheck): Promise<boolean> {
   const res = await r.check('git', ['diff', '--cached', '--quiet']);
   return res.code === 1;
+}
+
+/** Commits on HEAD not on the upstream (ahead) and the other way round (behind). Null without an upstream. */
+export async function aheadBehind(r: CanCheck): Promise<{ ahead: number; behind: number } | null> {
+  const res = await r.check('git', ['rev-list', '--left-right', '--count', 'HEAD...@{u}']);
+  if (res.code !== 0) return null;
+  const [ahead, behind] = res.stdout.trim().split(/\s+/).map(Number);
+  return { ahead: ahead ?? 0, behind: behind ?? 0 };
+}
+
+export interface CommitInfo {
+  hash: string;
+  short: string;
+  subject: string;
+  author: string;
+  /** ISO 8601 */
+  date: string;
+  relative: string;
+  /** Branch and tag names pointing at this commit. */
+  refs: string[];
+  parents: string[];
+}
+
+const LOG_FORMAT = ['%H', '%h', '%s', '%an', '%aI', '%ar', '%D', '%P'].join('%x1f') + '%x1e';
+
+export function parseLog(output: string): CommitInfo[] {
+  return output.split('\x1e').map((record) => record.replace(/^\r?\n/, '')).filter(Boolean).map((record) => {
+    const [hash = '', short = '', subject = '', author = '', date = '', relative = '', refs = '', parents = ''] = record.split('\x1f');
+    return {
+      hash, short, subject, author, date, relative,
+      refs: refs.split(',').map((s) => s.trim().replace(/^HEAD -> /, '')).filter((s) => s && s !== 'HEAD'),
+      parents: parents.split(' ').filter(Boolean),
+    };
+  });
+}
+
+export async function log(r: CanCheck, { limit = 20 }: { limit?: number } = {}): Promise<CommitInfo[]> {
+  const res = await r.check('git', ['log', `--max-count=${limit}`, `--format=${LOG_FORMAT}`]);
+  return res.code === 0 ? parseLog(res.stdout) : [];
+}
+
+/** A merge or rebase that was started and not finished (usually because of a conflict). */
+export type Operation = 'merge' | 'rebase' | 'cherry-pick' | 'revert';
+
+const OPERATION_MARKERS: [string, Operation][] = [
+  ['rebase-merge', 'rebase'], ['rebase-apply', 'rebase'], ['MERGE_HEAD', 'merge'],
+  ['CHERRY_PICK_HEAD', 'cherry-pick'], ['REVERT_HEAD', 'revert'],
+];
+
+export async function operationInProgress(r: CanCheck): Promise<Operation | null> {
+  const res = await r.check('git', ['rev-parse', '--absolute-git-dir']);
+  if (res.code !== 0) return null;
+  const gitDir = res.stdout.trim();
+  for (const [marker, op] of OPERATION_MARKERS) {
+    if (existsSync(join(gitDir, marker))) return op;
+  }
+  return null;
+}
+
+export interface BranchInfo {
+  name: string;
+  current: boolean;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+  /** The upstream branch was deleted on the remote. */
+  gone: boolean;
+  lastCommit: string;
+  relative: string;
+}
+
+export async function branches(r: CanCheck): Promise<BranchInfo[]> {
+  const format = ['%(HEAD)', '%(refname:short)', '%(upstream:short)', '%(upstream:track)', '%(contents:subject)', '%(committerdate:relative)'].join('%1f');
+  const res = await r.check('git', ['for-each-ref', '--sort=-committerdate', `--format=${format}`, 'refs/heads']);
+  if (res.code !== 0) return [];
+  return res.stdout.split(/\r?\n/).filter(Boolean).map((line) => {
+    const [head = '', name = '', up = '', track = '', lastCommit = '', relative = ''] = line.split('\x1f');
+    return {
+      name,
+      current: head === '*',
+      upstream: up || null,
+      ahead: Number(track.match(/ahead (\d+)/)?.[1] ?? 0),
+      behind: Number(track.match(/behind (\d+)/)?.[1] ?? 0),
+      gone: track.includes('gone'),
+      lastCommit,
+      relative,
+    };
+  });
+}
+
+/** True if every commit of `branch` is already in `into`. */
+export async function isMerged(r: CanCheck, branch: string, into: string): Promise<boolean> {
+  const res = await r.check('git', ['merge-base', '--is-ancestor', `refs/heads/${branch}`, into]);
+  return res.code === 0;
+}
+
+export async function isValidBranchName(r: CanCheck, name: string): Promise<boolean> {
+  if (!name || name.startsWith('-')) return false;
+  const res = await r.check('git', ['check-ref-format', '--branch', name]);
+  return res.code === 0;
+}
+
+export async function branchExists(r: CanCheck, name: string): Promise<boolean> {
+  const res = await r.check('git', ['rev-parse', '-q', '--verify', `refs/heads/${name}`]);
+  return res.code === 0;
+}
+
+/** Files with unresolved conflicts. */
+export async function conflictedFiles(r: CanCheck): Promise<string[]> {
+  const res = await r.check('git', ['diff', '--name-only', '--diff-filter=U', '-z']);
+  return res.code === 0 ? res.stdout.split('\0').filter(Boolean) : [];
 }

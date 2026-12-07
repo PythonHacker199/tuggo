@@ -26,22 +26,33 @@ Target users: students and first-time developers (like 1st-year club members) wh
 | 3 | **Never run commands through a shell.** | `spawn(cmd, args, { shell: false })`. User text (commit messages, repo names) is passed as an argument, so it can't inject commands. |
 | 4 | **Never commit secrets.** | Staged files are scanned before every commit. High-risk findings block the commit; the user can unstage the file and add it to `.gitignore`. |
 | 5 | **Never print a secret in full.** | Findings are masked (`ghp_****`). |
-| 6 | **Never force-push.** | Rejected pushes are explained and the safe fix (`git pull --rebase`) is offered instead. |
+| 6 | **Never force-push.** | No code path builds a `--force` push. Rejected pushes are explained and the safe fix (bring in GitHub's changes first, as `pushpilot sync` does) is offered instead. |
 | 7 | **Private by default.** | New GitHub repos default to private; making one public needs an explicit choice. |
 | 8 | **No telemetry, no network calls of its own.** | The only network traffic is what `git` and `gh` do when you approve a step. |
 | 9 | **Zero runtime dependencies.** | Only Node.js built-ins, so there's nothing in the supply chain to compromise. |
 | 10 | **Reversible system changes.** | Editing the Windows user PATH saves a backup of the old value in `~/.pushpilot/` first. |
 
-## 3. Commands (v0.1)
+## 3. Commands (v2 phase 2)
 
 | Command | What it does |
 |---|---|
+| `pushpilot` (no command) | Inside a repo: overview (branch, in step with GitHub or not, changes, last save, the one next step). Outside: help. |
+| `pushpilot status` | The same summary; `--json` for scripts and the future VS Code / desktop UIs. |
+| `pushpilot init` | Create a repo (`git init -b main`) and offer a safe `.gitignore`. Refuses the home folder and drive roots. |
+| `pushpilot stage` | Pick files to stage (all / pick / show changes first). Resolved conflict files can be staged; files that still have conflict markers can't. |
+| `pushpilot save` (`commit`) | Stage if needed → secret scan → commit with a locally suggested Conventional Commit message. If the type is unclear (only edits to source), it asks fix / feat / refactor / chore. Finishes an interrupted merge. |
+| `pushpilot pull` | Fetch and bring in GitHub's changes, no push. |
+| `pushpilot sync` | Fetch → fast-forward, or merge (default) / rebase → push → check you're in step. Stops on conflicts and explains how to finish or back out. Refuses while tracked changes are unsaved. |
+| `pushpilot history` (`log`) | Commit list and graph. `-n` sets how many. |
+| `pushpilot diff` | Changes, working tree or `--staged`, with secrets masked. |
+| `pushpilot branch` | `list`, `new <name>`, `switch [name]`, `delete <name>`. |
 | `pushpilot doctor` | Read-only health check: Git, PATH, identity, default branch, GitHub login, current repo and remote. Shows how to fix each problem. |
 | `pushpilot setup` | Guided first-time setup: install Git, fix PATH, name/email (offers the private GitHub *noreply* email), defaults, editor, GitHub login. |
 | `pushpilot push` | Guided commit and push: init, `.gitignore`, pick files, secret scan, commit, create or connect the GitHub repo, push. |
 | `pushpilot scan` | Run only the secret scan on staged files. Read-only. |
 | `--dry-run` | Show every command without running anything. |
 | `--yes` | Skip confirmations for normal steps (still never skips the secret scan, never force-pushes). |
+| `--json` | Machine-readable output for `status`, `history`, `diff`, `branch list`, `doctor`, `scan`. Messages go to stderr so stdout is pure JSON. |
 
 ## 4. How it's built
 
@@ -55,6 +66,7 @@ Target users: students and first-time developers (like 1st-year club members) wh
   - `platform/platform.ts`: OS detection, install plans, editors, Windows PATH fix.
   - `explain/push-errors.ts`: push failures in plain English.
   - `workflows/doctor.ts`, `setup.ts`, `push.ts`: the flows, built from steps.
+  - `workflows/repo.ts` (summary + next step), `init.ts`, `stage.ts`, `save.ts` (commit-message suggestion), `sync.ts` (pull/sync), `branch.ts`, `inspect.ts` (diff, history).
 - **`packages/cli` (`pushpilot`, alias `pp`):** `terminal.ts` (prompts, colours), `interaction.ts` (the terminal `Interaction`), `commands.ts`, `main.ts`, `bin.ts`.
 - **Tests:** `packages/core/test` (scanner, helpers, engine contract) and `packages/cli/test` (end-to-end runs of the real CLI against temp repos, with a local bare repo standing in for GitHub).
 
@@ -71,6 +83,14 @@ Target users: students and first-time developers (like 1st-year club members) wh
 | 7 Dec 2026 | v2: TypeScript core shared by CLI, VS Code and desktop (not a Python core) | One language for the core and all interfaces; the VS Code extension can import the core directly; the v0.1 code and tests carried over. See ARCHITECTURE-V2.md §4.1. |
 | 7 Dec 2026 | The core never prints or prompts | It calls an `Interaction` interface. Each UI implements it, so the safety rules live in one place and every UI gets them. |
 | 7 Dec 2026 | Re-check the repo right before running an approved plan | If files changed between preview and approval, the plan is refused and shown again, so nothing runs on a state the user didn't see. |
+| 7 Dec 2026 | Commit message suggested locally, from file names and change types | No AI service, no network, nothing leaves the machine. When it can't tell fix from feat, it asks instead of guessing. |
+| 7 Dec 2026 | `sync` merges by default; rebase is an option | A merge never rewrites the user's commits, and backing out (`git merge --abort`) is simpler to explain than a half-done rebase. |
+| 7 Dec 2026 | `fetch` needs approval (medium risk) | It contacts the network, and the contract is "nothing goes over the network without a yes". `--yes` approves it. |
+| 7 Dec 2026 | Push the current branch as `HEAD:<its upstream>` | Pushes exactly the branch the user is on, to exactly where it tracks, never `--all` and never `--force`. |
+| 7 Dec 2026 | Deleting an unmerged branch needs the branch name typed | That's the one branch delete that loses work. Merged branches only need a yes. |
+| 7 Dec 2026 | Unrelated histories need the word "merge" typed | Joining two separate histories is almost always a mistake (wrong remote); make the user stop and read. |
+| 7 Dec 2026 | `diff` and `history` mask secrets too, and ignore external diff tools | Output may be pasted into chats or issues; `--no-ext-diff` stops a configured diff tool from running. |
+| 7 Dec 2026 | `pushpilot rpc` moved to its own step after phase 2 | The approval protocol over stdin/stdout deserves its own design and tests; the CLI commands didn't need to wait for it. |
 
 ## 5. Roadmap
 
@@ -82,10 +102,14 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - [ ] Try it on macOS and Linux
 
 **Phase 2: daily use**
-- [ ] `pushpilot sync`: pull safely, explain conflicts in plain English
+- [x] `pushpilot sync` / `pull`: pull safely, explain conflicts in plain English
+- [x] `pushpilot status` and the bare-command overview, with the next step
+- [x] `save` with a suggested commit message; `stage`, `init`, `history`, `diff`
+- [x] Branch helper: create, switch, delete
+- [x] `--json`
+- [ ] `pushpilot rpc` (JSON-RPC over stdin/stdout for VS Code and desktop)
 - [ ] `pushpilot undo`: undo the last commit (not yet pushed) safely
-- [ ] `pushpilot status`: `git status` explained in plain English
-- [ ] Branch helper: create a branch, open a pull request with `gh pr create`
+- [ ] Open a pull request with `gh pr create` (moved to v2 phase 5)
 - [ ] Per-project `.pushpilot.json` (extra ignore rules, allowed false positives)
 - [ ] Install as a Git pre-commit hook so the scan runs even without PushPilot
 
@@ -115,4 +139,5 @@ Target users: students and first-time developers (like 1st-year club members) wh
 
 - **7 Dec 2026:** Idea, safety contract and architecture written. MVP scaffolded: doctor, setup, push, scan, secret scanner, tests.
 - **7 Dec 2026:** v0.1 pushed to a private GitHub repo. v2 blueprint (CLI + desktop + VS Code on one shared core) audited. See [ARCHITECTURE-V2.md](ARCHITECTURE-V2.md) for the audit, gap analysis and migration plan. Open decision: core language (TypeScript vs Python).
-- **7 Dec 2026:** Decision: **TypeScript core**. v2 phase 1 done: npm workspaces with `packages/core` and `packages/cli`; every change now runs through the plan/step engine (risk levels, stale-plan check, backups); large-file check added; old `src/`, `bin/`, `test/` removed. 51 tests pass (the 39 v0.1 tests ported, plus 12 engine tests); typecheck and build clean; secret self-scan clean. Not committed yet.
+- **7 Dec 2026:** Decision: **TypeScript core**. v2 phase 1 done: npm workspaces with `packages/core` and `packages/cli`; every change now runs through the plan/step engine (risk levels, stale-plan check, backups); large-file check added; old `src/`, `bin/`, `test/` removed. 51 tests pass (the 39 v0.1 tests ported, plus 12 engine tests); typecheck and build clean; secret self-scan clean. Committed as 597821a and pushed (private repo).
+- **7 Dec 2026:** v2 phase 2 (CLI v2): overview, `status`, `init`, `stage`, `save` (local commit-message suggestion), `pull`, `sync` (fast-forward / merge / rebase, conflicts explained, unrelated histories guarded), `history`, `diff` (secrets masked), `branch`, `--json`. 78 tests pass, including end-to-end runs for diverged and conflict `sync` against a local bare "GitHub". Typecheck and build clean; secret self-scan clean. `pushpilot rpc` is the next slice. Not committed yet.
