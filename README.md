@@ -4,7 +4,7 @@
 
 **Set up Git and push your code to GitHub, safely – even if you have never used Git before.**
 
-*Like a tugboat guiding a ship into harbour, Tuggo guides your code safely to GitHub. (Formerly called PushPilot.)*
+*Like a tugboat guiding a ship into harbour, Tuggo guides your code safely to GitHub.*
 
 Tuggo is a small command-line assistant for beginners. It installs and configures Git,
 signs you in to GitHub the official way, and walks you through every push one step at a time.
