@@ -1,7 +1,7 @@
 // Runs the extension tests inside your installed VS Code – nothing is
 // downloaded. VS Code starts with a throwaway profile, extensions folder and Git
 // config, so your own settings are untouched. A local bare repository plays
-// GitHub; no network is used. Set PUSHPILOT_VSCODE to pick another VS Code.
+// GitHub; no network is used. Set TUGGO_VSCODE to pick another VS Code.
 
 import { runTests } from '@vscode/test-electron';
 import { spawnSync } from 'node:child_process';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 
 function findVSCode(): string | undefined {
-  if (process.env.PUSHPILOT_VSCODE) return process.env.PUSHPILOT_VSCODE;
+  if (process.env.TUGGO_VSCODE) return process.env.TUGGO_VSCODE;
   const candidates = process.platform === 'win32'
     ? [
       join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Microsoft VS Code', 'Code.exe'),
@@ -27,11 +27,11 @@ function findVSCode(): string | undefined {
 
 const vscodeExecutablePath = findVSCode();
 if (!vscodeExecutablePath) {
-  console.error('Could not find VS Code. Set PUSHPILOT_VSCODE to the VS Code executable (Code.exe on Windows).');
+  console.error('Could not find VS Code. Set TUGGO_VSCODE to the VS Code executable (Code.exe on Windows).');
   process.exit(1);
 }
 
-const base = mkdtempSync(join(tmpdir(), 'pushpilot-vscode-'));
+const base = mkdtempSync(join(tmpdir(), 'tuggo-vscode-'));
 const home = join(base, 'home');
 mkdirSync(home);
 const gitconfig = join(home, '.gitconfig');
@@ -95,7 +95,7 @@ try {
       '--skip-release-notes',
       '--disable-workspace-trust',
     ],
-    extensionTestsEnv: { ...gitEnv, PUSHPILOT_E2E_BASE: base },
+    extensionTestsEnv: { ...gitEnv, TUGGO_E2E_BASE: base },
   });
 } catch (error) {
   console.error(`Extension tests failed: ${(error as Error).message ?? String(error)}`);

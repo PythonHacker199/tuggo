@@ -68,7 +68,7 @@ test('maskSecrets hides tokens and private-key bodies, keeps placeholders', () =
   const diff = [
     `+const token = "${TOKEN}";`,
     '+API_KEY="your-api-key-here"',
-    '+-----BEGIN RSA PRIVATE KEY-----', // pushpilot:allow (test fixture)
+    '+-----BEGIN RSA PRIVATE KEY-----', // tuggo:allow (test fixture)
     '+MIIEowIBAAKCAQEAsecretsecretsecret',
     '+-----END RSA PRIVATE KEY-----',
   ].join('\n');
@@ -77,7 +77,7 @@ test('maskSecrets hides tokens and private-key bodies, keeps placeholders', () =
   assert.match(masked, /ghp_\*+/);
   assert.match(masked, /your-api-key-here/);
   assert.ok(!masked.includes('MIIEowIBAAKCAQEAsecretsecretsecret'));
-  assert.match(masked, /\+\[private key hidden by PushPilot\]/);
+  assert.match(masked, /\+\[private key hidden by Tuggo\]/);
   assert.match(masked, /END RSA PRIVATE KEY/);
 });
 
@@ -111,11 +111,11 @@ function summary(over: Partial<RepoSummary>): Omit<RepoSummary, 'next'> {
 
 test('nextStep suggests the right command', () => {
   assert.equal(nextStep(summary({})).command, null);
-  assert.equal(nextStep(summary({ changes: [{ status: 'new', path: 'a', staged: false, risky: false }] })).command, 'pushpilot save');
-  assert.equal(nextStep(summary({ ahead: 2 })).command, 'pushpilot push');
-  assert.equal(nextStep(summary({ behind: 1 })).command, 'pushpilot pull');
-  assert.equal(nextStep(summary({ ahead: 1, behind: 1 })).command, 'pushpilot sync');
-  assert.equal(nextStep(summary({ remote: null, upstream: null })).command, 'pushpilot push');
+  assert.equal(nextStep(summary({ changes: [{ status: 'new', path: 'a', staged: false, risky: false }] })).command, 'tuggo save');
+  assert.equal(nextStep(summary({ ahead: 2 })).command, 'tuggo push');
+  assert.equal(nextStep(summary({ behind: 1 })).command, 'tuggo pull');
+  assert.equal(nextStep(summary({ ahead: 1, behind: 1 })).command, 'tuggo sync');
+  assert.equal(nextStep(summary({ remote: null, upstream: null })).command, 'tuggo push');
   assert.equal(nextStep(summary({ operation: 'merge', conflicts: ['a.txt'] })).command, null);
-  assert.equal(nextStep(summary({ operation: 'merge' })).command, 'pushpilot save');
+  assert.equal(nextStep(summary({ operation: 'merge' })).command, 'tuggo save');
 });

@@ -1,4 +1,4 @@
-// The only place PushPilot starts other programs.
+// The only place Tuggo starts other programs.
 // shell:false always: user text (commit messages, repo names, paths) is a
 // plain argument and can never start another command.
 

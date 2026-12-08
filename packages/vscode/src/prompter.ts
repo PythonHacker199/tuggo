@@ -1,9 +1,9 @@
-// Every question PushPilot asks in VS Code goes through a Prompter: pickers,
+// Every question Tuggo asks in VS Code goes through a Prompter: pickers,
 // input boxes and modal approvals. The extension uses the real VS Code UI;
 // the extension tests swap in a scripted one.
 
 import * as vscode from 'vscode';
-import type { Step } from '@pushpilot/core';
+import type { Step } from '@tuggo/core';
 import { approveButton, stepDetail } from './present.ts';
 
 export interface PickItem<T> {
@@ -24,7 +24,7 @@ export interface Prompter {
   confirmTyped(question: string, word: string, step?: Step): Promise<boolean>;
 }
 
-const TITLE = 'PushPilot';
+const TITLE = 'Tuggo';
 
 export const windowPrompter: Prompter = {
   pickOne<T>(title: string, items: PickItem<T>[], activeIndex: number): Promise<T | undefined> {

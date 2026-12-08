@@ -1,19 +1,20 @@
 # Security
 
-PushPilot is a tool whose whole purpose is to keep beginners safe, so its own behaviour has to be predictable.
+Tuggo is a tool whose whole purpose is to keep beginners safe, so its own behaviour has to be predictable.
 
-## What PushPilot does and does not do
+## What Tuggo does and does not do
 
-| PushPilot… | |
+| Tuggo… | |
 |---|---|
-| asks for or stores passwords/tokens | **Never.** Sign-in is done by GitHub CLI (`gh auth login --web`) in your browser. PushPilot only checks *whether* you are signed in. |
+| asks for or stores passwords/tokens | **Never.** Sign-in is done by GitHub CLI (`gh auth login --web`) in your browser. Tuggo only checks *whether* you are signed in. |
 | sends data anywhere | **Only through `git` and `gh`, only in steps you approve.** No telemetry, no analytics, no update checks. |
-| runs commands through a shell | **Never.** Every command is started with `shell: false`; user input is passed as a plain argument. |
+| runs commands through a shell | **Never.** Every command is started with `shell: false`; user input is passed as a plain argument. One narrow exception: on Windows the desktop app opens programs that need their own console window (GitHub sign-in, installers) with `cmd /c start`, and only if every word passes a strict allow-list (letters, digits and `@ + = : , . / _ -`). Those words come from Tuggo's own steps, never from what you type. |
 | changes things without asking | **Never.** Every change prints the exact command first and waits for a yes. `--yes` skips the question for normal steps only; risky steps always need a typed confirmation. |
 | force-pushes or rewrites history | **Never.** |
 | prints secrets it finds | **Never in full** – findings are masked (e.g. `ghp_****`). |
-| edits system settings | Only your **user** PATH on Windows, after a typed "yes", with a backup in `~/.pushpilot/`. |
-| needs admin rights | Only the Git/GitHub CLI installers may ask for them (that prompt comes from Windows/macOS, not PushPilot). |
+| edits system settings | Only your **user** PATH on Windows, after a typed "yes", with a backup in `~/.tuggo/`. |
+| desktop window | **Sandboxed:** no Node.js, strict Content-Security-Policy, no network requests, no navigation or pop-ups, all permission requests denied. Every message from the window is checked before anything runs. |
+| needs admin rights | Only the Git/GitHub CLI installers may ask for them (that prompt comes from Windows/macOS, not Tuggo). |
 
 ## Limits of the secret scanner
 
@@ -21,9 +22,9 @@ The scanner is a safety net, not a guarantee:
 
 - It recognises well-known token formats and risky file names. Custom secret formats, secrets split across lines, or secrets inside images/binaries are not detected.
 - Files larger than 1 MB and binary files are skipped (it tells you which).
-- It only sees what you are about to commit. Secrets already in your Git history stay there – `pushpilot doctor` warns about committed secret *files*, but if a key was ever pushed, **rotate it** (create a new key and delete the old one).
+- It only sees what you are about to commit. Secrets already in your Git history stay there – `tuggo doctor` warns about committed secret *files*, but if a key was ever pushed, **rotate it** (create a new key and delete the old one).
 
-GitHub's own [push protection](https://docs.github.com/code-security/secret-scanning/push-protection-for-repositories-and-organizations) is a second layer; PushPilot explains its error message if it triggers.
+GitHub's own [push protection](https://docs.github.com/code-security/secret-scanning/push-protection-for-repositories-and-organizations) is a second layer; Tuggo explains its error message if it triggers.
 
 ## Reporting a vulnerability
 

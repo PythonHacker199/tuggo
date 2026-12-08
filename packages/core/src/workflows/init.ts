@@ -66,7 +66,7 @@ export type InitStatus = 'created' | 'exists' | InitRepoResult;
 export async function init(engine: Engine): Promise<InitStatus> {
   const { ui } = engine;
   if (!(await git.gitVersion(engine))) {
-    ui.error('Git is not installed or not on your PATH. Run: pushpilot setup');
+    ui.error('Git is not installed or not on your PATH. Run: tuggo setup');
     return 'failed';
   }
   if (await git.isRepo(engine)) {
@@ -79,6 +79,6 @@ export async function init(engine: Engine): Promise<InitStatus> {
   const created = await initRepo(engine);
   if (created !== 'created') return created;
   await offerGitignore(engine, engine.cwd);
-  ui.success('Repository ready. Next: pushpilot save to take your first snapshot.');
+  ui.success('Repository ready. Next: tuggo save to take your first snapshot.');
   return 'created';
 }

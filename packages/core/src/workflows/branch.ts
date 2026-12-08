@@ -24,7 +24,7 @@ export async function createBranch(engine: Engine, name?: string): Promise<Branc
     return 'invalid';
   }
   if (await git.branchExists(engine, wanted)) {
-    ui.error(`A branch called "${wanted}" already exists. Switch to it with: pushpilot branch switch ${wanted}`);
+    ui.error(`A branch called "${wanted}" already exists. Switch to it with: tuggo branch switch ${wanted}`);
     return 'invalid';
   }
   const from = (await git.currentBranch(engine)) ?? 'the current commit';
@@ -46,7 +46,7 @@ export async function switchBranch(engine: Engine, name?: string): Promise<Branc
   if (!target) {
     const others = all.filter((b) => !b.current);
     if (!others.length) {
-      ui.say('There is no other branch yet. Create one with: pushpilot branch new <name>');
+      ui.say('There is no other branch yet. Create one with: tuggo branch new <name>');
       return 'cancelled';
     }
     const options: Option<string | null>[] = others.map((b) => ({ label: b.name, hint: b.relative ? `(last commit ${b.relative})` : undefined, value: b.name }));
@@ -64,7 +64,7 @@ export async function switchBranch(engine: Engine, name?: string): Promise<Branc
   if (!local) {
     const remoteRef = await engine.check('git', ['rev-parse', '-q', '--verify', `refs/remotes/origin/${target}`]);
     if (remoteRef.code !== 0) {
-      ui.error(`There is no branch called "${target}". See all branches with: pushpilot branch`);
+      ui.error(`There is no branch called "${target}". See all branches with: tuggo branch`);
       return 'invalid';
     }
   }
@@ -79,7 +79,7 @@ export async function switchBranch(engine: Engine, name?: string): Promise<Branc
     action: execAction('git', local ? ['switch', target] : ['switch', '--track', `origin/${target}`], 'capture'),
   });
   if (result.status === 'failed' && /overwritten|would be lost/i.test(result.stderr)) {
-    ui.warn('Git stopped because your unsaved changes would be overwritten. Save them first (pushpilot save) or stash them (git stash).');
+    ui.warn('Git stopped because your unsaved changes would be overwritten. Save them first (tuggo save) or stash them (git stash).');
   }
   return toStatus(result.status);
 }
@@ -102,11 +102,11 @@ export async function deleteBranch(engine: Engine, name?: string): Promise<Branc
   }
   const info = all.find((b) => b.name === target);
   if (!info) {
-    ui.error(`There is no branch called "${target}". See all branches with: pushpilot branch`);
+    ui.error(`There is no branch called "${target}". See all branches with: tuggo branch`);
     return 'invalid';
   }
   if (info.current) {
-    ui.error(`You are on "${target}". Switch to another branch first: pushpilot branch switch`);
+    ui.error(`You are on "${target}". Switch to another branch first: tuggo branch switch`);
     return 'invalid';
   }
 

@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { createEngine, git } from '@pushpilot/core';
+import { createEngine, git } from '@tuggo/core';
 import { c, closePrompts, AbortError } from './terminal.ts';
 import { createTerminalInteraction } from './interaction.ts';
 import { COMMANDS, overview } from './commands.ts';
 
-const HELP = `${c.bold('PushPilot')} – set up Git and push to GitHub, safely.
+const HELP = `${c.bold('Tuggo')} – set up Git and push to GitHub, safely.
 
-${c.bold('Usage:')} pushpilot [command] [options]     ${c.dim('(short name: pp)')}
+${c.bold('Usage:')} tuggo [command] [options]
 
 ${c.bold('Every day:')}
-  status      What changed, and what to do next ${c.dim('(or just: pushpilot)')}
+  status      What changed, and what to do next ${c.dim('(or just: tuggo)')}
   save        Pick changes, check for secrets, commit with a suggested message
   push        Upload to GitHub – sets everything up the first time
   pull        Bring in new changes from GitHub
@@ -34,7 +34,7 @@ ${c.bold('Options:')}
   --staged        diff: only what is staged
   -h, --help · -v, --version
 
-PushPilot asks before every change, never asks for your password or
+Tuggo asks before every change, never asks for your password or
 token, never force-pushes, and talks to GitHub only through git and the
 official GitHub CLI.`;
 
@@ -47,7 +47,7 @@ function version(): string {
 export async function main(argv: string[]): Promise<number> {
   const major = Number(process.versions.node.split('.')[0]);
   if (major < 20) {
-    console.error(`PushPilot needs Node.js 20 or newer (you have ${process.versions.node}).`);
+    console.error(`Tuggo needs Node.js 20 or newer (you have ${process.versions.node}).`);
     return 1;
   }
 
@@ -91,7 +91,7 @@ export async function main(argv: string[]): Promise<number> {
       return overview(engine);
     }
     console.log(HELP);
-    console.log(`\nNew here? Start with: ${c.cyan('pushpilot doctor')}`);
+    console.log(`\nNew here? Start with: ${c.cyan('tuggo doctor')}`);
     return 0;
   }
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
@@ -125,7 +125,7 @@ export async function main(argv: string[]): Promise<number> {
       return 1;
     }
     console.error(c.red(`\nUnexpected error: ${(error as Error).message}`));
-    if (process.env.PUSHPILOT_DEBUG) console.error((error as Error).stack);
+    if (process.env.TUGGO_DEBUG) console.error((error as Error).stack);
     return 1;
   } finally {
     closePrompts();

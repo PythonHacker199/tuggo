@@ -1,0 +1,23 @@
+{
+  "name": "tuggo-desktop",
+  "productName": "Tuggo",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Tuggo desktop app: save, sync and push to GitHub safely, with every change explained and approved.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/app.mjs",
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "start": "node scripts/build.ts && electron .",
+    "smoke": "node scripts/build.ts && node scripts/smoke.ts"
+  },
+  "devDependencies": {
+    "@tuggo/core": "0.2.0",
+    "electron": "45.6.1",
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

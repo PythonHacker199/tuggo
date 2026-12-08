@@ -20,9 +20,9 @@ export async function setup(engine: Engine): Promise<SetupResult> {
   const os = currentOs();
   const state = { pathChanged: false };
 
-  ui.say('PushPilot setup');
+  ui.say('Tuggo setup');
   ui.note('Gets Git and GitHub ready on this computer. You will be asked before every change.');
-  ui.note('PushPilot never asks for your GitHub password or token.');
+  ui.note('Tuggo never asks for your GitHub password or token.');
 
   // 1. Git
   ui.heading('1. Git');
@@ -30,7 +30,7 @@ export async function setup(engine: Engine): Promise<SetupResult> {
   if (!gitVer) gitVer = await ensureTool(engine, 'git', os, state);
   if (!gitVer) {
     ui.error('\nGit is still not available.');
-    ui.say('Install it (see above), open a NEW terminal, then run pushpilot setup again.');
+    ui.say('Install it (see above), open a NEW terminal, then run tuggo setup again.');
     return { ok: false, pathChanged: state.pathChanged };
   }
   ui.success(gitVer);
@@ -63,7 +63,7 @@ export async function setup(engine: Engine): Promise<SetupResult> {
   if (state.pathChanged) ui.warn('Your PATH was changed: close this terminal and your IDE, then open them again.');
   const tip = editor ? IDE_TIPS[editor.id] : undefined;
   if (tip) ui.info(tip);
-  ui.say('Run pushpilot doctor any time to check, and pushpilot push inside a project to upload it.');
+  ui.say('Run tuggo doctor any time to check, and tuggo push inside a project to upload it.');
   return { ok: true, pathChanged: state.pathChanged };
 }
 
@@ -98,7 +98,7 @@ async function runInstallPlan(engine: Engine, plan: InstallPlan, label: string):
   if (plan.kind === 'manual') {
     ui.say(`\nHow to install ${label}:`);
     plan.text.split('\n').forEach((line) => ui.say(`  ${line}`));
-    ui.say('Then open a new terminal and run pushpilot setup again.');
+    ui.say('Then open a new terminal and run tuggo setup again.');
     return false;
   }
   const result = await engine.runStep({
@@ -118,7 +118,7 @@ async function ensureGhLogin(engine: Engine): Promise<string | null> {
     ui.success(`Signed in to GitHub as ${login}`);
   } else {
     ui.say('You will sign in on github.com in your browser. GitHub CLI stores the key in your');
-    ui.say("system's secure credential store – PushPilot never sees it.");
+    ui.say("system's secure credential store – Tuggo never sees it.");
     const result = await engine.runStep({
       id: 'gh-login',
       title: 'Sign in to GitHub (opens your browser)',

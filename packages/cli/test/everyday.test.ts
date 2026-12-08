@@ -18,7 +18,7 @@ let env: NodeJS.ProcessEnv;
 let counter = 0;
 
 before(() => {
-  base = mkdtempSync(join(tmpdir(), 'pushpilot-everyday-'));
+  base = mkdtempSync(join(tmpdir(), 'tuggo-everyday-'));
   const home = join(base, 'home');
   mkdirSync(home);
   const globalConfig = join(home, '.gitconfig');
@@ -105,10 +105,10 @@ test('status --json describes the repository and suggests the next step', () => 
   assert.equal(s.branch, 'main');
   assert.equal(s.hasCommits, false);
   assert.equal(s.counts.untracked, 1);
-  assert.equal(s.next.command, 'pushpilot save');
+  assert.equal(s.next.command, 'tuggo save');
 });
 
-test('bare pushpilot inside a repository shows the overview', () => {
+test('bare tuggo inside a repository shows the overview', () => {
   const repo = makeRepo({ 'a.txt': 'a\n' }, { commit: true });
   const r = cli(repo, []);
   assert.equal(r.status, 0, r.stderr);

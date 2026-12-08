@@ -1,8 +1,8 @@
 // The read-only snapshot the sidebar and status bar show. Built only from core
 // queries: nothing here changes the repository.
 
-import { git, previewCommitMessage, run, summarize } from '@pushpilot/core';
-import type { BranchInfo, CanCheck, CommitPreview, RepoSummary } from '@pushpilot/core';
+import { git, previewCommitMessage, run, summarize } from '@tuggo/core';
+import type { BranchInfo, CanCheck, CommitPreview, RepoSummary } from '@tuggo/core';
 
 export type RepoState =
   | { kind: 'no-git' }

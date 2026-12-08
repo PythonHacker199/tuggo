@@ -29,7 +29,7 @@ export function explainPushError(stderr: string): Explanation {
   if (/Authentication failed|could not read Username|403|Permission .*denied|denied to/i.test(stderr)) {
     return {
       title: 'GitHub did not accept your sign-in for this repository.',
-      lines: ['Run pushpilot setup (or gh auth login --web), and check you have access to the repo.'],
+      lines: ['Run tuggo setup (or gh auth login --web), and check you have access to the repo.'],
     };
   }
   if (/Repository not found|does not appear to be a git repository/i.test(stderr)) {

@@ -1,7 +1,7 @@
 // The terminal implementation of the core's Interaction interface.
 
-import { formatCommand } from '@pushpilot/core';
-import type { ChangeListItem, FileStatus, Finding, Interaction, Step, StepResult } from '@pushpilot/core';
+import { formatCommand } from '@tuggo/core';
+import type { ChangeListItem, FileStatus, Finding, Interaction, Step, StepResult } from '@tuggo/core';
 import * as t from './terminal.ts';
 
 const { c, icons } = t;

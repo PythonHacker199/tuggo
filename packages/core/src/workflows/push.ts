@@ -29,11 +29,11 @@ export const PUSH_OK: ReadonlySet<PushStatus> = new Set<PushStatus>([
 export async function push(engine: Engine): Promise<PushResult> {
   const { ui } = engine;
   if (!(await git.gitVersion(engine))) {
-    ui.error('Git is not installed or not on your PATH. Run: pushpilot setup');
+    ui.error('Git is not installed or not on your PATH. Run: tuggo setup');
     return { status: 'failed' };
   }
   if (!(await git.getConfig(engine, 'user.name')) || !(await git.getConfig(engine, 'user.email'))) {
-    ui.error('Git does not know your name and email yet. Run: pushpilot setup');
+    ui.error('Git does not know your name and email yet. Run: tuggo setup');
     return { status: 'failed' };
   }
 
@@ -85,7 +85,7 @@ export async function push(engine: Engine): Promise<PushResult> {
       ui.success('Dry run finished – nothing was changed.');
       return { status: 'dry-run' };
     }
-    ui.success('Your work is saved on this computer. Run pushpilot push again when you want to upload it.');
+    ui.success('Your work is saved on this computer. Run tuggo push again when you want to upload it.');
     return { status: 'saved-locally' };
   }
 
@@ -102,7 +102,7 @@ async function ensureRemote(engine: Engine, root: string): Promise<RemoteResult>
   if (existing) {
     if (hasCredentialsInUrl(existing)) {
       ui.error(`\nYour remote URL contains a password or token: ${redactUrl(existing)}`);
-      ui.say('Fix it first (pushpilot doctor shows the exact command), then sign in with: gh auth login --web');
+      ui.say('Fix it first (tuggo doctor shows the exact command), then sign in with: gh auth login --web');
       return { ok: false };
     }
     const parsed = parseGitHubUrl(existing);
@@ -141,11 +141,11 @@ async function pasteRemote(engine: Engine): Promise<RemoteResult> {
   return { ok: false };
 }
 
-/** GitHub sign-in through the official GitHub CLI in the browser. PushPilot never sees the token. */
+/** GitHub sign-in through the official GitHub CLI in the browser. Tuggo never sees the token. */
 export const signInStep: Step = {
   id: 'gh-login',
   title: 'Sign in to GitHub (opens your browser)',
-  why: 'Official GitHub sign-in – PushPilot never sees your password or token.',
+  why: 'Official GitHub sign-in – Tuggo never sees your password or token.',
   risk: 'medium',
   action: execAction('gh', ['auth', 'login', '--hostname', 'github.com', '--web', '--git-protocol', 'https'], 'interactive'),
 };
@@ -153,7 +153,7 @@ export const signInStep: Step = {
 async function createRemote(engine: Engine, root: string): Promise<RemoteResult> {
   const { ui } = engine;
   if (!(await git.ghVersion(engine))) {
-    ui.warn('GitHub CLI is not installed. Run pushpilot setup, or create the repo on github.com and paste its URL.');
+    ui.warn('GitHub CLI is not installed. Run tuggo setup, or create the repo on github.com and paste its URL.');
     return pasteRemote(engine);
   }
   let login = await git.ghLogin(engine);
@@ -188,12 +188,12 @@ async function createRemote(engine: Engine, root: string): Promise<RemoteResult>
   }
   if (result.status === 'dry-run') return { ok: true, webUrl: `https://github.com/${login}/${name}` };
   if (result.status === 'skipped') {
-    ui.say('Not created. Run pushpilot push again to choose again.');
+    ui.say('Not created. Run tuggo push again to choose again.');
     return { ok: false };
   }
   if (result.status !== 'done') {
     if (/already exists/i.test(result.stderr)) {
-      ui.warn(`You already have a repository called ${name}. Run pushpilot push again and pick another name, or paste its URL.`);
+      ui.warn(`You already have a repository called ${name}. Run tuggo push again and pick another name, or paste its URL.`);
     }
     return { ok: false };
   }
@@ -224,7 +224,7 @@ async function pushStep(engine: Engine, webUrl: string | null): Promise<PushResu
   if (result.status === 'failed' && isRejectedPush(result.stderr)) {
     ui.heading('GitHub has changes you do not have yet');
     ui.say('Someone (maybe you, on the website or another computer) added commits to GitHub.');
-    ui.say('PushPilot will never force-push – that would delete those commits.');
+    ui.say('Tuggo will never force-push – that would delete those commits.');
     const pull = await engine.runStep({
       id: 'pull-rebase',
       title: 'Download GitHub’s changes and put your commits on top',

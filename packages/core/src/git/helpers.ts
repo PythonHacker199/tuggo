@@ -64,7 +64,7 @@ export function parseGitHubUrl(input: string): GitHubUrl {
   if (hasCredentialsInUrl(url)) {
     return {
       ok: false,
-      error: 'This URL contains a username or token. Never put credentials in a URL – PushPilot signs in through GitHub CLI instead.',
+      error: 'This URL contains a username or token. Never put credentials in a URL – Tuggo signs in through GitHub CLI instead.',
     };
   }
   if (/^http:\/\//i.test(url)) return { ok: false, error: 'Use https:// – plain http is not secure.' };
@@ -152,7 +152,7 @@ export function missingIgnoreLines(existing = ''): string[] {
 
 export function buildIgnoreBlock(existing: string, lines: readonly string[]): string {
   const needsNewline = existing !== '' && !existing.endsWith('\n');
-  return `${needsNewline ? '\n' : ''}${existing ? '\n' : ''}# Added by PushPilot\n${lines.join('\n')}\n`;
+  return `${needsNewline ? '\n' : ''}${existing ? '\n' : ''}# Added by Tuggo\n${lines.join('\n')}\n`;
 }
 
 /** Turn a repo-relative path into an anchored .gitignore rule. */

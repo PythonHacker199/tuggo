@@ -1,16 +1,19 @@
 {
-  "name": "pushpilot-vscode",
-  "displayName": "PushPilot",
+  "name": "tuggo-vscode",
+  "displayName": "Tuggo",
   "description": "Save, sync and push to GitHub safely: asks before every change, explains each step, and blocks secret leaks.",
-  "version": "0.3.0",
-  "publisher": "pushpilot",
+  "version": "0.4.0",
+  "publisher": "tuggo",
   "private": true,
   "license": "MIT",
-  "type": "module",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/PythonHacker199/pushpilot.git"
+  "icon": "media/icon.png",
+  "preview": true,
+  "pricing": "Free",
+  "galleryBanner": {
+    "color": "#0B4F75",
+    "theme": "dark"
   },
+  "type": "module",
   "engines": {
     "vscode": "^1.146.0"
   },
@@ -33,266 +36,266 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "pushpilot",
-          "title": "PushPilot",
-          "icon": "media/pushpilot.svg"
+          "id": "tuggo",
+          "title": "Tuggo",
+          "icon": "media/tuggo.svg"
         }
       ]
     },
     "views": {
-      "pushpilot": [
+      "tuggo": [
         {
-          "id": "pushpilot.repo",
+          "id": "tuggo.repo",
           "name": "Repository"
         },
         {
-          "id": "pushpilot.changes",
+          "id": "tuggo.changes",
           "name": "Changes"
         },
         {
-          "id": "pushpilot.branches",
+          "id": "tuggo.branches",
           "name": "Branches"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "pushpilot.repo",
-        "contents": "Open a folder to use PushPilot.\n[Open Folder](command:vscode.openFolder)",
+        "view": "tuggo.repo",
+        "contents": "Open a folder to use Tuggo.\n[Open Folder](command:vscode.openFolder)",
         "when": "workbenchState == empty"
       },
       {
-        "view": "pushpilot.repo",
-        "contents": "This folder is not a Git repository yet.\n[Start a repository](command:pushpilot.init)\nNew to Git? Check that everything is installed:\n[Check my setup](command:pushpilot.doctor)",
-        "when": "workbenchState != empty && !pushpilot.isRepo"
+        "view": "tuggo.repo",
+        "contents": "This folder is not a Git repository yet.\n[Start a repository](command:tuggo.init)\nNew to Git? Check that everything is installed:\n[Check my setup](command:tuggo.doctor)",
+        "when": "workbenchState != empty && !tuggo.isRepo"
       },
       {
-        "view": "pushpilot.changes",
+        "view": "tuggo.changes",
         "contents": "No unsaved changes.",
-        "when": "pushpilot.isRepo"
+        "when": "tuggo.isRepo"
       }
     ],
     "commands": [
       {
-        "command": "pushpilot.refresh",
+        "command": "tuggo.refresh",
         "title": "Refresh",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(refresh)"
       },
       {
-        "command": "pushpilot.save",
+        "command": "tuggo.save",
         "title": "Save (commit) my changes",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(check)"
       },
       {
-        "command": "pushpilot.sync",
+        "command": "tuggo.sync",
         "title": "Sync with GitHub",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(sync)"
       },
       {
-        "command": "pushpilot.pull",
+        "command": "tuggo.pull",
         "title": "Get changes from GitHub (pull)",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(cloud-download)"
       },
       {
-        "command": "pushpilot.push",
+        "command": "tuggo.push",
         "title": "Upload to GitHub (push)",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(cloud-upload)"
       },
       {
-        "command": "pushpilot.stage",
+        "command": "tuggo.stage",
         "title": "Choose files for the next commit (stage)",
-        "category": "PushPilot"
+        "category": "Tuggo"
       },
       {
-        "command": "pushpilot.init",
+        "command": "tuggo.init",
         "title": "Start a repository here",
-        "category": "PushPilot"
+        "category": "Tuggo"
       },
       {
-        "command": "pushpilot.history",
+        "command": "tuggo.history",
         "title": "Show history",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(history)"
       },
       {
-        "command": "pushpilot.diff",
+        "command": "tuggo.diff",
         "title": "Show all changes",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(diff)"
       },
       {
-        "command": "pushpilot.openDiff",
+        "command": "tuggo.openDiff",
         "title": "Show changes in this file",
-        "category": "PushPilot"
+        "category": "Tuggo"
       },
       {
-        "command": "pushpilot.openFile",
+        "command": "tuggo.openFile",
         "title": "Open file",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(go-to-file)"
       },
       {
-        "command": "pushpilot.branch.create",
+        "command": "tuggo.branch.create",
         "title": "New branch",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(add)"
       },
       {
-        "command": "pushpilot.branch.switch",
+        "command": "tuggo.branch.switch",
         "title": "Switch branch",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(arrow-swap)"
       },
       {
-        "command": "pushpilot.branch.delete",
+        "command": "tuggo.branch.delete",
         "title": "Delete branch",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(trash)"
       },
       {
-        "command": "pushpilot.doctor",
+        "command": "tuggo.doctor",
         "title": "Check my setup (doctor)",
-        "category": "PushPilot"
+        "category": "Tuggo"
       },
       {
-        "command": "pushpilot.scan",
+        "command": "tuggo.scan",
         "title": "Scan staged files for secrets",
-        "category": "PushPilot"
+        "category": "Tuggo"
       },
       {
-        "command": "pushpilot.setup",
+        "command": "tuggo.setup",
         "title": "Set up Git and GitHub",
-        "category": "PushPilot"
+        "category": "Tuggo"
       },
       {
-        "command": "pushpilot.signIn",
+        "command": "tuggo.signIn",
         "title": "Sign in to GitHub",
-        "category": "PushPilot"
+        "category": "Tuggo"
       },
       {
-        "command": "pushpilot.showOutput",
+        "command": "tuggo.showOutput",
         "title": "Show log",
-        "category": "PushPilot",
+        "category": "Tuggo",
         "icon": "$(output)"
       }
     ],
     "menus": {
       "commandPalette": [
         {
-          "command": "pushpilot.openDiff",
+          "command": "tuggo.openDiff",
           "when": "false"
         },
         {
-          "command": "pushpilot.openFile",
+          "command": "tuggo.openFile",
           "when": "false"
         }
       ],
       "view/title": [
         {
-          "command": "pushpilot.save",
-          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "command": "tuggo.save",
+          "when": "view == tuggo.repo && tuggo.isRepo",
           "group": "navigation@1"
         },
         {
-          "command": "pushpilot.sync",
-          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "command": "tuggo.sync",
+          "when": "view == tuggo.repo && tuggo.isRepo",
           "group": "navigation@2"
         },
         {
-          "command": "pushpilot.refresh",
-          "when": "view == pushpilot.repo",
+          "command": "tuggo.refresh",
+          "when": "view == tuggo.repo",
           "group": "navigation@3"
         },
         {
-          "command": "pushpilot.pull",
-          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "command": "tuggo.pull",
+          "when": "view == tuggo.repo && tuggo.isRepo",
           "group": "1_remote@1"
         },
         {
-          "command": "pushpilot.push",
-          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "command": "tuggo.push",
+          "when": "view == tuggo.repo && tuggo.isRepo",
           "group": "1_remote@2"
         },
         {
-          "command": "pushpilot.history",
-          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "command": "tuggo.history",
+          "when": "view == tuggo.repo && tuggo.isRepo",
           "group": "2_view@1"
         },
         {
-          "command": "pushpilot.diff",
-          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "command": "tuggo.diff",
+          "when": "view == tuggo.repo && tuggo.isRepo",
           "group": "2_view@2"
         },
         {
-          "command": "pushpilot.scan",
-          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "command": "tuggo.scan",
+          "when": "view == tuggo.repo && tuggo.isRepo",
           "group": "3_check@1"
         },
         {
-          "command": "pushpilot.doctor",
-          "when": "view == pushpilot.repo",
+          "command": "tuggo.doctor",
+          "when": "view == tuggo.repo",
           "group": "3_check@2"
         },
         {
-          "command": "pushpilot.signIn",
-          "when": "view == pushpilot.repo",
+          "command": "tuggo.signIn",
+          "when": "view == tuggo.repo",
           "group": "4_setup@1"
         },
         {
-          "command": "pushpilot.setup",
-          "when": "view == pushpilot.repo",
+          "command": "tuggo.setup",
+          "when": "view == tuggo.repo",
           "group": "4_setup@2"
         },
         {
-          "command": "pushpilot.showOutput",
-          "when": "view == pushpilot.repo",
+          "command": "tuggo.showOutput",
+          "when": "view == tuggo.repo",
           "group": "5_log@1"
         },
         {
-          "command": "pushpilot.save",
-          "when": "view == pushpilot.changes",
+          "command": "tuggo.save",
+          "when": "view == tuggo.changes",
           "group": "navigation@1"
         },
         {
-          "command": "pushpilot.diff",
-          "when": "view == pushpilot.changes",
+          "command": "tuggo.diff",
+          "when": "view == tuggo.changes",
           "group": "navigation@2"
         },
         {
-          "command": "pushpilot.stage",
-          "when": "view == pushpilot.changes",
+          "command": "tuggo.stage",
+          "when": "view == tuggo.changes",
           "group": "1_stage@1"
         },
         {
-          "command": "pushpilot.branch.create",
-          "when": "view == pushpilot.branches",
+          "command": "tuggo.branch.create",
+          "when": "view == tuggo.branches",
           "group": "navigation@1"
         },
         {
-          "command": "pushpilot.branch.switch",
-          "when": "view == pushpilot.branches",
+          "command": "tuggo.branch.switch",
+          "when": "view == tuggo.branches",
           "group": "navigation@2"
         }
       ],
       "view/item/context": [
         {
-          "command": "pushpilot.openFile",
-          "when": "view == pushpilot.changes && viewItem == change",
+          "command": "tuggo.openFile",
+          "when": "view == tuggo.changes && viewItem == change",
           "group": "inline"
         },
         {
-          "command": "pushpilot.branch.switch",
-          "when": "view == pushpilot.branches && viewItem == branch",
+          "command": "tuggo.branch.switch",
+          "when": "view == tuggo.branches && viewItem == branch",
           "group": "inline"
         },
         {
-          "command": "pushpilot.branch.delete",
-          "when": "view == pushpilot.branches && viewItem == branch",
+          "command": "tuggo.branch.delete",
+          "when": "view == tuggo.branches && viewItem == branch",
           "group": "9_delete"
         }
       ]
@@ -301,10 +304,11 @@
   "scripts": {
     "build": "node scripts/build.ts",
     "test": "node scripts/build.ts --tests && node test-e2e/run.ts",
-    "package": "node scripts/build.ts --production && vsce package --no-dependencies --out dist/pushpilot-vscode.vsix"
+    "package": "node scripts/build.ts --production && vsce package --no-dependencies --allow-missing-repository --out dist/tuggo-vscode.vsix",
+    "publish": "npm run package && vsce publish --packagePath dist/tuggo-vscode.vsix"
   },
   "devDependencies": {
-    "@pushpilot/core": "0.2.0",
+    "@tuggo/core": "0.2.0",
     "@types/vscode": "~1.146.0",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",

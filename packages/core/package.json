@@ -1,8 +1,8 @@
 {
-  "name": "@pushpilot/core",
+  "name": "@tuggo/core",
   "version": "0.2.0",
   "private": true,
-  "description": "PushPilot shared engine: git queries, safety checks, plans and workflows. No UI code.",
+  "description": "Tuggo shared engine: git queries, safety checks, plans and workflows. No UI code.",
   "type": "module",
   "exports": {
     ".": {

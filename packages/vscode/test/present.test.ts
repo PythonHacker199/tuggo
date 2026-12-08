@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { BranchInfo, RepoSummary, Step } from '@pushpilot/core';
+import type { BranchInfo, RepoSummary, Step } from '@tuggo/core';
 import {
   approveButton, arrows, branchDescription, changeDescription, doctorLines, doctorVerdict,
   isRelevantChange, nextAction, statusBarText, stepDetail, syncDescription,
@@ -45,11 +45,11 @@ test('status bar text shows branch, arrows and a warning during a merge', () => 
 });
 
 test('the next step maps to a clickable command', () => {
-  assert.deepEqual(nextAction({ command: 'pushpilot save', reason: '' }), { commandId: 'pushpilot.save', title: 'Save your changes' });
-  assert.equal(nextAction({ command: 'pushpilot sync', reason: '' }).commandId, 'pushpilot.sync');
-  assert.equal(nextAction({ command: 'pushpilot pull', reason: '' }).commandId, 'pushpilot.pull');
-  assert.equal(nextAction({ command: 'pushpilot push', reason: '' }).commandId, 'pushpilot.push');
-  assert.equal(nextAction({ command: 'pushpilot branch switch', reason: '' }).commandId, 'pushpilot.branch.switch');
+  assert.deepEqual(nextAction({ command: 'tuggo save', reason: '' }), { commandId: 'tuggo.save', title: 'Save your changes' });
+  assert.equal(nextAction({ command: 'tuggo sync', reason: '' }).commandId, 'tuggo.sync');
+  assert.equal(nextAction({ command: 'tuggo pull', reason: '' }).commandId, 'tuggo.pull');
+  assert.equal(nextAction({ command: 'tuggo push', reason: '' }).commandId, 'tuggo.push');
+  assert.equal(nextAction({ command: 'tuggo branch switch', reason: '' }).commandId, 'tuggo.branch.switch');
   assert.deepEqual(nextAction({ command: 'git rebase --continue', reason: '' }), { commandId: null, title: 'In a terminal: git rebase --continue' });
   assert.equal(nextAction({ command: null, reason: 'Everything is saved and up to date.' }).title, 'All set');
   assert.equal(nextAction({ command: null, reason: 'A merge stopped on a conflict.' }).title, 'Needs your attention');

@@ -1,8 +1,8 @@
 // CLI commands: thin wrappers that call core workflows, render results and
 // turn them into exit codes. `--json` prints data for scripts and other tools.
 
-import * as core from '@pushpilot/core';
-import type { Engine, RepoSummary } from '@pushpilot/core';
+import * as core from '@tuggo/core';
+import type { Engine, RepoSummary } from '@tuggo/core';
 import { c, icons } from './terminal.ts';
 import { printChanges, printFindings } from './interaction.ts';
 
@@ -71,11 +71,11 @@ export const status: Command = {
   },
 };
 
-/** Bare `pushpilot` inside a repository. */
+/** Bare `tuggo` inside a repository. */
 export async function overview(engine: Engine): Promise<number> {
   const summary = await core.summarize(engine);
   printSummary(summary);
-  console.log(c.dim('\nAll commands: pushpilot --help'));
+  console.log(c.dim('\nAll commands: tuggo --help'));
   return 0;
 }
 
@@ -89,11 +89,11 @@ export const history: Command = {
       return 0;
     }
     if (!result.commits.length) {
-      console.log('No commits yet. Save your first one with: pushpilot save');
+      console.log('No commits yet. Save your first one with: tuggo save');
       return 0;
     }
     console.log(result.graph);
-    if (result.commits.length === limit) console.log(c.dim(`\nShowing the last ${limit}. More: pushpilot history -n ${limit * 2}`));
+    if (result.commits.length === limit) console.log(c.dim(`\nShowing the last ${limit}. More: tuggo history -n ${limit * 2}`));
     return 0;
   },
 };
@@ -147,7 +147,7 @@ export const doctor: Command = {
       printJson(checks);
       return fails ? 1 : 0;
     }
-    console.log(`${c.bold('PushPilot doctor')} ${c.dim('– read-only check, nothing will be changed')}\n`);
+    console.log(`${c.bold('Tuggo doctor')} ${c.dim('– read-only check, nothing will be changed')}\n`);
     for (const check of checks) {
       const detail = check.detail ? c.dim(` – ${check.detail}`) : '';
       console.log(`${icons[check.status]} ${check.label}${detail}`);
@@ -155,7 +155,7 @@ export const doctor: Command = {
     }
     console.log('');
     if (!fails && !warns) console.log(c.green('All good – you are ready to push.'));
-    else console.log(`${fails} problem(s), ${warns} warning(s). ${c.cyan('pushpilot setup')} fixes most of them.`);
+    else console.log(`${fails} problem(s), ${warns} warning(s). ${c.cyan('tuggo setup')} fixes most of them.`);
     return fails ? 1 : 0;
   },
 };
@@ -175,7 +175,7 @@ export const scan: Command = {
       return high ? 1 : 0;
     }
     if (!report.files.length) {
-      console.log('Nothing is staged. Stage files with "git add" first, or use pushpilot save.');
+      console.log('Nothing is staged. Stage files with "git add" first, or use tuggo save.');
       return 0;
     }
     if (report.skipped.length) {
@@ -213,7 +213,7 @@ export const stage: Command = {
     const result = await core.stage(engine);
     if (result.result === 'cancel') return 1;
     if (result.result === 'nothing') console.log('No changes to stage.');
-    else if (result.result === 'staged') console.log(`\n${icons.ok} Staged. Next: ${c.cyan('pushpilot save')} to commit it.`);
+    else if (result.result === 'staged') console.log(`\n${icons.ok} Staged. Next: ${c.cyan('tuggo save')} to commit it.`);
     return 0;
   },
 };
@@ -250,11 +250,11 @@ export const branch: Command = {
     const [word, name] = args;
     const action = word ? (Object.hasOwn(BRANCH_ACTIONS, word) ? BRANCH_ACTIONS[word] : undefined) : 'list';
     if (!action) {
-      console.error(c.red(`Unknown branch action "${word}". Use: pushpilot branch [list | new <name> | switch [name] | delete [name]]`));
+      console.error(c.red(`Unknown branch action "${word}". Use: tuggo branch [list | new <name> | switch [name] | delete [name]]`));
       return 2;
     }
     if (json && action !== 'list') {
-      console.error(c.red('--json only works with "pushpilot branch" (the list).'));
+      console.error(c.red('--json only works with "tuggo branch" (the list).'));
       return 2;
     }
     if (action === 'list') {
@@ -265,7 +265,7 @@ export const branch: Command = {
         return 0;
       }
       if (!list.length) {
-        console.log('No branches yet – save your first commit with: pushpilot save');
+        console.log('No branches yet – save your first commit with: tuggo save');
         return 0;
       }
       for (const b of list) {
@@ -277,7 +277,7 @@ export const branch: Command = {
         else track = c.dim(' (only on this computer)');
         console.log(`${mark} ${label}${track}  ${c.dim(`${b.lastCommit} · ${b.relative}`)}`);
       }
-      console.log(c.dim('\nNew: pushpilot branch new <name> · Switch: pushpilot branch switch <name> · Delete: pushpilot branch delete <name>'));
+      console.log(c.dim('\nNew: tuggo branch new <name> · Switch: tuggo branch switch <name> · Delete: tuggo branch delete <name>'));
       return 0;
     }
     const result = action === 'new'

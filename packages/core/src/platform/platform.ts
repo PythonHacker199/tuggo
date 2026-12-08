@@ -92,7 +92,7 @@ export async function readWindowsPath(r: CanCheck, scope: 'User' | 'Machine' = '
 }
 
 export function backupFilePath(now: Date = new Date()): string {
-  return join(homedir(), '.pushpilot', `path-backup-${now.toISOString().replace(/[:.]/g, '-')}.txt`);
+  return join(homedir(), '.tuggo', `path-backup-${now.toISOString().replace(/[:.]/g, '-')}.txt`);
 }
 
 export type PathOutcome = 'present' | 'added' | 'skipped' | 'failed';
@@ -103,7 +103,7 @@ export type PathOutcome = 'present' | 'added' | 'skipped' | 'failed';
  * confirmation, and the old value is backed up first.
  */
 export async function ensureOnWindowsPath(engine: Engine, dir: string): Promise<PathOutcome> {
-  // This process only, so PushPilot can use the tool right away. Not persistent.
+  // This process only, so Tuggo can use the tool right away. Not persistent.
   if (!pathContains(process.env['PATH'], dir, 'windows')) {
     process.env['PATH'] = appendToPath(process.env['PATH'], dir, 'windows');
   }
@@ -121,15 +121,15 @@ export async function ensureOnWindowsPath(engine: Engine, dir: string): Promise<
     id: 'path-add',
     title: `Add ${dir} to your PATH`,
     why: 'So this tool works in every new terminal and inside your IDE.\nOnly your user PATH changes (no admin needed).',
-    note: `PUSHPILOT_NEW_PATH = <your current user PATH>;${dir}\nThe old PATH is backed up first to ${backup}`,
+    note: `TUGGO_NEW_PATH = <your current user PATH>;${dir}\nThe old PATH is backed up first to ${backup}`,
     risk: 'high',
     confirmQuestion: 'This changes your Windows user PATH.',
     confirmWord: 'yes',
     action: {
       kind: 'exec',
       cmd: 'powershell',
-      args: [...PS, "[Environment]::SetEnvironmentVariable('Path', $env:PUSHPILOT_NEW_PATH, 'User')"],
-      env: { PUSHPILOT_NEW_PATH: appendToPath(user, dir, 'windows') },
+      args: [...PS, "[Environment]::SetEnvironmentVariable('Path', $env:TUGGO_NEW_PATH, 'User')"],
+      env: { TUGGO_NEW_PATH: appendToPath(user, dir, 'windows') },
       output: 'capture',
     },
     backup: { path: backup, content: user },

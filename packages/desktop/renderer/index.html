@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tuggo</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header id="top">
+      <img class="logo" src="logo.svg" alt="" width="28" height="28">
+      <span class="brand">Tuggo</span>
+      <button id="folder" class="folder" title="Open a project folder (Ctrl+O)">Open a folder…</button>
+      <span id="branch" class="chip" hidden></span>
+      <span id="busy" class="busy" hidden></span>
+      <span class="grow"></span>
+      <button id="palette-button" class="ghost" title="All commands (Ctrl+K)">Commands <kbd>Ctrl K</kbd></button>
+    </header>
+    <nav id="nav" aria-label="Views">
+      <button data-view="overview" class="active">Overview</button>
+      <button data-view="changes">Changes <span id="changes-count" class="count" hidden></span></button>
+      <button data-view="history">History</button>
+      <button data-view="branches">Branches</button>
+    </nav>
+    <main id="main" tabindex="-1"></main>
+    <section id="activity" aria-label="Activity">
+      <div class="activity-head">
+        <span>Activity</span>
+        <span class="muted">every step Tuggo runs, with the exact command</span>
+        <span class="grow"></span>
+        <button id="clear-log" class="ghost small">Clear</button>
+        <button id="toggle-log" class="ghost small">Hide</button>
+      </div>
+      <div id="log" role="log" aria-live="polite"></div>
+    </section>
+    <div id="overlay" hidden></div>
+    <script src="app.js"></script>
+  </body>
+</html>

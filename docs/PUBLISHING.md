@@ -1,0 +1,63 @@
+# Publishing Tuggo to the VS Code Marketplace
+
+Everything is prepared in the code. Only you can do the steps below, because they need
+your Microsoft account and an access token. **Never paste the token into a chat, a file
+or a commit** – type it only into the `vsce login` prompt.
+
+The extension is published as **`tuggo.tuggo-vscode`** (publisher `tuggo`, display name "Tuggo",
+marked *Preview*). It is free and has no telemetry.
+
+## One-time setup (about 10 minutes)
+
+1. **Create the publisher**
+   - Open <https://marketplace.visualstudio.com/manage> and sign in with a Microsoft account.
+   - Click **Create publisher**. Use **ID: `tuggo`** and **Name: `Tuggo`**.
+   - If the ID `tuggo` is already taken, pick another (for example `tuggo-app`) and change
+     `"publisher"` in [`packages/vscode/package.json`](../packages/vscode/package.json) to match.
+
+2. **Create a Personal Access Token (PAT)**
+   - Open <https://dev.azure.com>, sign in with the **same** Microsoft account
+     (create a free organization if it asks).
+   - Top right: **User settings → Personal access tokens → New Token**.
+   - Name: `vsce`. Organization: **All accessible organizations**. Expiration: your choice.
+   - Scopes: **Custom defined → Show all scopes → Marketplace → Manage**.
+   - Click **Create** and copy the token. You will only see it once.
+
+3. **Log in once from a terminal** in the project folder:
+
+   ```powershell
+   cd packages/vscode
+   npx vsce login tuggo
+   ```
+
+   Paste the token when it asks. `vsce` stores it in your system's credential store,
+   not in the project.
+
+## Every release
+
+1. Bump `"version"` in `packages/vscode/package.json` (for example `0.4.0` → `0.4.1`).
+2. From the project root:
+
+   ```powershell
+   npm run check
+   npm run test:vscode
+   npm run publish -w tuggo-vscode
+   ```
+
+   `publish` builds a production bundle, packages `dist/tuggo-vscode.vsix` and uploads it.
+3. The Marketplace verifies the upload (usually a few minutes). Then it is live at
+   <https://marketplace.visualstudio.com/items?itemName=tuggo.tuggo-vscode>.
+
+## Notes
+
+- **The GitHub repository is private**, so the manifest has no `repository` field and the
+  package step passes `--allow-missing-repository`. If you make the repo public later, add
+  `"repository": {"type": "git", "url": "https://github.com/PythonHacker199/tuggo.git"}` back.
+- **Old PushPilot extension:** the extension you installed earlier (`pushpilot.pushpilot-vscode`)
+  is a different ID. Uninstall it once Tuggo is installed:
+  `code --uninstall-extension pushpilot.pushpilot-vscode` (use the VS Code `code`, not Cursor's).
+- **If Microsoft stops accepting PATs** for the Marketplace, sign in with the Azure CLI
+  (`az login`) and run `npx vsce publish --azure-credential --packagePath dist/tuggo-vscode.vsix`
+  from `packages/vscode` instead.
+- To try a build without publishing: `npm run package:vscode`, then install
+  `packages/vscode/dist/tuggo-vscode.vsix` with **Extensions → … → Install from VSIX**.

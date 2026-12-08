@@ -1,8 +1,8 @@
-# PushPilot v2 – Audit, Gap Analysis and Migration Plan
+# Tuggo v2 – Audit, Gap Analysis and Migration Plan
 
 _Written 7 Dec 2026 against commit `1c8f68b` (v0.1). Companion to [NOTES.md](NOTES.md)._
 
-The v2 blueprint turns PushPilot into **one engine with three interfaces** (CLI, desktop app, VS Code
+The v2 blueprint turns Tuggo into **one engine with three interfaces** (CLI, desktop app, VS Code
 extension). This document checks that plan against the code that exists today, says where the plan
 should change, and lists the work in order.
 
@@ -83,7 +83,7 @@ should change, and lists the work in order.
 |---|---|---|
 | Shared core used by all interfaces | ❌ logic and UI are mixed | **The main refactor** (§6, phase 1) |
 | Structured results for UIs | ❌ text only | `--json` output + JSON-RPC mode |
-| Desktop app | ❌ | Phase 4 |
+| Desktop app | 🚧 | Phase 4 (started: `packages/desktop`, Electron) |
 | VS Code extension | ❌ | Phase 3 |
 | GitHub: create repo | ✅ via `gh` | – |
 | GitHub: PRs, issues, releases, CI status | ❌ | Via `gh` (`gh pr`, `gh run`) – no own API client needed |
@@ -120,7 +120,7 @@ about this. Instead:
 
 - **Desktop:** Tauri starts the core as a *sidecar* process and talks to it over its stdin/stdout.
 - **VS Code (option A):** calls the core directly, in-process.
-- **Anything else:** `pushpilot rpc` speaks JSON-RPC on stdin/stdout.
+- **Anything else:** `tuggo rpc` speaks JSON-RPC on stdin/stdout.
 
 No port is opened, so there is nothing to authenticate and nothing to attack. This works for either
 language choice.
@@ -128,7 +128,7 @@ language choice.
 ### 4.3 Keep sign-in delegated (no own OAuth app, no stored tokens)
 
 Week 9 of the blueprint has "OAuth/device authentication" and the GitHub REST/GraphQL API. A
-PushPilot OAuth app would mean PushPilot holds tokens, which breaks safety rule #1. Instead:
+Tuggo OAuth app would mean Tuggo holds tokens, which breaks safety rule #1. Instead:
 
 - **CLI / desktop:** `gh auth login --web` (as today); GitHub data via `gh api` / `gh pr` / `gh run`.
 - **VS Code:** ~~VS Code's own `authentication.getSession('github', …)` API.~~ **Changed 8 Dec 2026:** the extension also uses `gh auth login --web`, run in a VS Code terminal. The session API would hand the extension a token, which breaks rule #1.
@@ -137,8 +137,8 @@ The blueprint's own release gate ("no stored GitHub passwords") is met by constr
 
 ### 4.4 Smaller changes
 
-- **No SQLite yet.** Preferences fit in one JSON file (`~/.pushpilot/config.json`). Add a database only if history/analytics features need one.
-- **Command name:** keep `pushpilot` and add a short alias `pp`. The blueprint's `pilot` is generic and likely to clash with other tools on PATH.
+- **No SQLite yet.** Preferences fit in one JSON file (`~/.tuggo/config.json`). Add a database only if history/analytics features need one.
+- **Command name:** `tuggo` (renamed from PushPilot on 8 Dec 2026; the old short alias `pp` was dropped because `tuggo` is already short). The blueprint's `pilot` is generic and likely to clash with other tools on PATH.
 - **No telemetry at all,** rather than opt-in telemetry. Simpler to promise and to keep.
 - **Timeline:** 10 weeks for core + CLI + desktop + VS Code + GitHub features is very tight for one person studying full-time. Plan per phase with exit criteria (§6), not per week.
 
@@ -149,7 +149,7 @@ The blueprint's own release gate ("no stored GitHub passwords") is met by constr
 ### 5.1 Target layout (option A)
 
 ```
-pushpilot/
+tuggo/
 ├── packages/
 │   ├── core/            # no UI code – returns data and plans only
 │   │   ├── src/
@@ -161,9 +161,9 @@ pushpilot/
 │   │   │   ├── explain/     # plain-English error explanations
 │   │   │   └── plan.ts      # Plan / Step / Result types + executor
 │   │   └── test/
-│   ├── cli/             # prompts, colours, rendering, `pushpilot rpc`
+│   ├── cli/             # prompts, colours, rendering, `tuggo rpc`
 │   ├── vscode/          # phase 3
-│   └── desktop/         # phase 4 (Tauri + React)
+│   └── desktop/         # phase 4 (Electron, plain TypeScript UI)
 ├── docs/
 └── package.json         # npm workspaces
 ```
@@ -234,9 +234,9 @@ Each phase ends with all tests green and a working tool. Nothing is thrown away 
 |---|---|---|
 | **0. Decide** ✅ | Choose the core language (§4.1) | Decision recorded in NOTES.md |
 | **1. Core extraction** ✅ | npm workspaces; move `git`, `secrets`, `platform`, `run` into `packages/core`; introduce `Plan`/`Step`/`Outcome` and the executor with fingerprint re-validation; port `doctor`, `scan`, `push` to plan/execute; CLI renders plans | Same behaviour as v0.1, all 39 tests pass, new executor tests (approve, cancel, stale-plan refusal) |
-| **2. CLI v2** ✅ (except `rpc`) | P0 commands: overview, `init`, `status`, `stage`, `save` (+ message suggestion), `push`, `pull`, `sync`, `history`, `diff`, `branch`; large-file check; `--json`; `pushpilot rpc` | Each command has an end-to-end test on temp repos, incl. diverged and conflict cases for `sync` |
+| **2. CLI v2** ✅ (except `rpc`) | P0 commands: overview, `init`, `status`, `stage`, `save` (+ message suggestion), `push`, `pull`, `sync`, `history`, `diff`, `branch`; large-file check; `--json`; `tuggo rpc` | Each command has an end-to-end test on temp repos, incl. diverged and conflict cases for `sync` |
 | **3. VS Code extension** ✅ | Sidebar (repo, changes, suggested commit, branches, quick actions), status-bar branch, commands, approvals as modals, VS Code GitHub auth | Published privately as `.vsix`; works on a sample repo; extension tests via `@vscode/test-electron` |
-| **4. Desktop** | Tauri + React: overview, changes + diff, history graph, branches, Ctrl+K palette; core as stdio sidecar | Windows build runs on a clean machine; macOS/Linux builds in CI |
+| **4. Desktop** 🚧 | ~~Tauri + React~~ Electron: overview, changes + diff, history graph, branches, Ctrl+K palette; ~~core as stdio sidecar~~ core in the main process | Windows build runs on a clean machine; macOS/Linux builds in CI |
 | **5. GitHub features** | PRs, CI status, releases via `gh` | – |
 
 For option B (Python), phase 1 becomes "port to Python with feature parity"; phases 2–5 are the same.
@@ -263,7 +263,7 @@ Result: 51 tests pass (39 ported, 12 engine).
 9. Port tests; add executor tests.
 10. Update README, NOTES decision log.
 
-### Phase 2 – done except `pushpilot rpc`
+### Phase 2 – done except `tuggo rpc`
 
 - New core workflows:
   - `repo.ts`: summary and next step.
@@ -282,7 +282,7 @@ Result: 51 tests pass (39 ported, 12 engine).
   - Pushes with `HEAD:<branch.X.merge>`, then checks that it is in step (0 ahead, 0 behind).
 - `--json` for the read-only commands; human messages go to stderr.
 - Tests: 78 pass (27 new). The end-to-end `sync` tests cover a fast-forward, a diverged merge, a diverged rebase, and a full conflict cycle (markers → early save refused → fix → merge commit → push), each against a local bare remote.
-- Moved to its own slice: `pushpilot rpc`. JSON-RPC over stdin/stdout, where approvals become request/response messages.
+- Moved to its own slice: `tuggo rpc`. JSON-RPC over stdin/stdout, where approvals become request/response messages.
 
 ### Phase 3 – done
 
@@ -304,7 +304,18 @@ Result: 51 tests pass (39 ported, 12 engine).
   - A private `.vsix` of 33 KB, with no dependencies.
   - 10 extension tests inside VS Code against a temp repo with a bare "GitHub", covering save, a declined approval, sync, the conflict cycle, typed branch delete, masking, history and the terminal runner.
   - 85 unit, engine and CLI tests.
-- **Still open:** `pushpilot rpc` (needed for the desktop app in phase 4) and a manual try-out in your own VS Code.
+- **Still open:** a manual try-out in your own VS Code, and publishing to the Marketplace ([PUBLISHING.md](PUBLISHING.md)). `tuggo rpc` is no longer needed for phase 4.
+
+### Phase 4 – started
+
+- **Changed from the plan:** Electron instead of Tauri + React. Rust is not installed, and with Electron the core runs directly in the main process, so there is no sidecar and no `tuggo rpc`. The UI is plain TypeScript with no framework, so the app still has zero runtime dependencies.
+- **Built:** `packages/desktop`:
+  - overview with the next step, changes with the suggested commit and a masked diff, history (list or graph), branches, a Ctrl+K palette and an activity log;
+  - every workflow's questions arrive as dialogs: pick one, pick many, input (re-asked with the validation message), confirm, approve (with the exact command) and typed confirmation;
+  - `protocol.ts` defines every message; `controller.ts` (no Electron) implements `Interaction` over it.
+- **Security:** sandboxed, context-isolated window with no Node.js; strict CSP; all network requests cancelled; navigation, pop-ups, webviews and permissions refused; IPC accepted only from our own page, with validated arguments and answers; the window can only diff files Git reports as changed.
+- **Tests:** 14 controller/protocol tests on a temp repo, and `npm run test:desktop`, which clicks through the real window (17 checks).
+- **Still open:** a Windows installer and a try-out on a clean machine; macOS/Linux console for sign-in; CI builds.
 
 ---
 

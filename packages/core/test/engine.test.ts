@@ -17,7 +17,7 @@ let base: string;
 let counter = 0;
 
 before(() => {
-  base = mkdtempSync(join(tmpdir(), 'pushpilot-engine-'));
+  base = mkdtempSync(join(tmpdir(), 'tuggo-engine-'));
 });
 
 after(() => {

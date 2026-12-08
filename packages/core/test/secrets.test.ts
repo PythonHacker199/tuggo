@@ -41,8 +41,13 @@ test('reports the right line number', () => {
   assert.equal(findings[0].line, 3);
 });
 
-test('skips lines marked pushpilot:allow', () => {
-  const findings = scanText('a.js', `const t = "${fake['github-token']}"; // pushpilot:allow`);
+test('skips lines marked tuggo:allow', () => {
+  const findings = scanText('a.js', `const t = "${fake['github-token']}"; // tuggo:allow`);
+  assert.equal(findings.length, 0);
+});
+
+test('still honours the old pushpilot:allow marker', () => {
+  const findings = scanText('a.js', `const t = "${fake['github-token']}"; // ${'pushpilot'}:allow`);
   assert.equal(findings.length, 0);
 });
 
@@ -54,7 +59,7 @@ test('ignores obvious placeholders', () => {
 });
 
 test('generic hard-coded password is a warning, not a block', () => {
-  const [hit] = scanText('db.js', 'const password = "hunter2hunter2";'); // pushpilot:allow (fake value)
+  const [hit] = scanText('db.js', 'const password = "hunter2hunter2";'); // tuggo:allow (fake value)
   assert.equal(hit.severity, 'warn');
   assert.equal(hit.preview, 'hunt**********');
 });

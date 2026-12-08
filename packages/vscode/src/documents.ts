@@ -1,11 +1,11 @@
-// Read-only documents for changes and history (pushpilot: URIs). The text
+// Read-only documents for changes and history (tuggo: URIs). The text
 // comes from the core, so secrets are masked exactly as in the CLI.
 
 import * as vscode from 'vscode';
-import { diff, history } from '@pushpilot/core';
+import { diff, history } from '@tuggo/core';
 import { reader } from './state.ts';
 
-export const SCHEME = 'pushpilot';
+export const SCHEME = 'tuggo';
 
 export function diffUri(root: string, file?: string): vscode.Uri {
   const name = file ? `${file.split('/').pop() ?? file}` : 'All changes';
@@ -21,7 +21,7 @@ export class DocumentProvider implements vscode.TextDocumentContentProvider {
   private readonly changed = new vscode.EventEmitter<vscode.Uri>();
   readonly onDidChange = this.changed.event;
 
-  /** Re-read every open PushPilot document (after a save, sync…). */
+  /** Re-read every open Tuggo document (after a save, sync…). */
   refreshOpen(): void {
     for (const doc of vscode.workspace.textDocuments) {
       if (doc.uri.scheme === SCHEME) this.changed.fire(doc.uri);
@@ -36,7 +36,7 @@ export class DocumentProvider implements vscode.TextDocumentContentProvider {
 
     if (uri.path === '/History.log') {
       const result = await history(r, { limit: 200 });
-      if (!result.commits.length) return 'No commits yet. Save your first one with "PushPilot: Save (commit) my changes".\n';
+      if (!result.commits.length) return 'No commits yet. Save your first one with "Tuggo: Save (commit) my changes".\n';
       const more = result.commits.length === 200 ? '\n\n(Showing the last 200 commits.)' : '';
       return `${result.graph}${more}\n`;
     }

@@ -336,7 +336,7 @@ export async function save(engine: Engine): Promise<SaveStatus> {
   const { ui } = engine;
   if (!(await openRepo(engine))) return 'failed';
   if (!(await git.getConfig(engine, 'user.name')) || !(await git.getConfig(engine, 'user.email'))) {
-    ui.error('Git does not know your name and email yet. Run: pushpilot setup');
+    ui.error('Git does not know your name and email yet. Run: tuggo setup');
     return 'failed';
   }
   const op = await git.operationInProgress(engine);
@@ -363,6 +363,6 @@ export async function save(engine: Engine): Promise<SaveStatus> {
     ui.success('Dry run finished – nothing was changed.');
     return 'dry-run';
   }
-  ui.success('Saved. Next: pushpilot push (or pushpilot sync) to upload it to GitHub.');
+  ui.success('Saved. Next: tuggo push (or tuggo sync) to upload it to GitHub.');
   return 'saved';
 }

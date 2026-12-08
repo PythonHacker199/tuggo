@@ -24,7 +24,7 @@ test('parseGitHubUrl accepts https and ssh forms', () => {
 });
 
 test('parseGitHubUrl rejects credentials, http and junk', () => {
-  const withToken = parseGitHubUrl('https://user:abc123@github.com/o/r.git'); // pushpilot:allow (fake value)
+  const withToken = parseGitHubUrl('https://user:abc123@github.com/o/r.git'); // tuggo:allow (fake value)
   assert.equal(withToken.ok, false);
   assert.match(withToken.error, /credentials/);
   assert.equal(parseGitHubUrl('http://github.com/o/r').ok, false);
@@ -34,10 +34,10 @@ test('parseGitHubUrl rejects credentials, http and junk', () => {
 });
 
 test('credential detection and redaction', () => {
-  assert.ok(hasCredentialsInUrl('https://x-access-token:abc@github.com/o/r.git')); // pushpilot:allow (fake value)
+  assert.ok(hasCredentialsInUrl('https://x-access-token:abc@github.com/o/r.git')); // tuggo:allow (fake value)
   assert.ok(!hasCredentialsInUrl('https://github.com/o/r.git'));
   assert.ok(!hasCredentialsInUrl('ssh://git@github.com/o/r.git'));
-  assert.equal(redactUrl('https://me:secret@github.com/o/r'), 'https://***@github.com/o/r'); // pushpilot:allow (fake value)
+  assert.equal(redactUrl('https://me:secret@github.com/o/r'), 'https://***@github.com/o/r'); // tuggo:allow (fake value)
 });
 
 test('repo names', () => {
@@ -62,8 +62,8 @@ test('.gitignore helpers', () => {
   assert.ok(!missing.some((l) => l.startsWith('#')));
   assert.deepEqual(missingIgnoreLines(missing.join('\n')), []);
   assert.deepEqual(missingIgnoreLines('node_modules/\r\n.env\r\n').includes('.env'), false);
-  assert.equal(buildIgnoreBlock('', ['.env']), '# Added by PushPilot\n.env\n');
-  assert.equal(buildIgnoreBlock('dist/', ['.env']), '\n\n# Added by PushPilot\n.env\n');
+  assert.equal(buildIgnoreBlock('', ['.env']), '# Added by Tuggo\n.env\n');
+  assert.equal(buildIgnoreBlock('dist/', ['.env']), '\n\n# Added by Tuggo\n.env\n');
   assert.equal(ignoreRuleFor('config\\secrets.json'), '/config/secrets.json');
 });
 
@@ -109,7 +109,7 @@ test('run never uses a shell', async () => {
 });
 
 test('run reports missing programs', async () => {
-  const r = await run('pushpilot-definitely-missing-program', []);
+  const r = await run('tuggo-definitely-missing-program', []);
   assert.equal(r.code, -1);
   assert.ok(r.notFound);
 });

@@ -1,4 +1,4 @@
-// Shared types for PushPilot. Every interface (CLI, VS Code, desktop) speaks
+// Shared types for Tuggo. Every interface (CLI, VS Code, desktop) speaks
 // these types, so a plan shown in one looks and behaves the same in another.
 
 /** low = read-only, no approval · medium = reversible, approval · high = destructive or public, typed confirmation */
@@ -24,7 +24,7 @@ export interface AppendFileAction {
 
 export type Action = ExecAction | AppendFileAction;
 
-/** One change PushPilot wants to make. Plain data: it can be shown, logged or sent over RPC. */
+/** One change Tuggo wants to make. Plain data: it can be shown, logged or sent over RPC. */
 export interface Step {
   id: string;
   title: string;

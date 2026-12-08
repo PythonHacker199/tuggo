@@ -19,19 +19,19 @@ export async function doctor(repo: CanCheck): Promise<Check[]> {
     add({ status: 'ok', label: 'Git installed', detail: gitVer });
   } else {
     const dir = currentOs() === 'windows' ? findExeDir(windowsToolDirs('git'), 'git.exe') : null;
-    if (dir) add({ status: 'fail', label: 'Git is installed but not on your PATH', detail: dir, fix: 'pushpilot setup (it can add Git to your PATH)' });
-    else add({ status: 'fail', label: 'Git not found', fix: 'pushpilot setup' });
+    if (dir) add({ status: 'fail', label: 'Git is installed but not on your PATH', detail: dir, fix: 'tuggo setup (it can add Git to your PATH)' });
+    else add({ status: 'fail', label: 'Git not found', fix: 'tuggo setup' });
   }
 
   if (gitVer) {
     const name = await git.getConfig(repo, 'user.name');
     const email = await git.getConfig(repo, 'user.email');
     if (name) add({ status: 'ok', label: 'Commit name set', detail: name });
-    else add({ status: 'fail', label: 'Commit name not set', fix: 'pushpilot setup' });
+    else add({ status: 'fail', label: 'Commit name not set', fix: 'tuggo setup' });
 
-    if (!email) add({ status: 'fail', label: 'Commit email not set', fix: 'pushpilot setup' });
+    if (!email) add({ status: 'fail', label: 'Commit email not set', fix: 'tuggo setup' });
     else if (email.endsWith('@users.noreply.github.com')) add({ status: 'ok', label: 'Commit email set', detail: `${email} (private)` });
-    else add({ status: 'info', label: 'Commit email set', detail: email, fix: 'Your commit email is public. pushpilot setup can switch to a private GitHub email.' });
+    else add({ status: 'info', label: 'Commit email set', detail: email, fix: 'Your commit email is public. tuggo setup can switch to a private GitHub email.' });
 
     const branch = await git.getConfig(repo, 'init.defaultBranch');
     if (branch === 'main') add({ status: 'ok', label: 'Default branch for new repos', detail: branch });
@@ -40,7 +40,7 @@ export async function doctor(repo: CanCheck): Promise<Check[]> {
 
     const helper = await git.credentialHelperFor(repo);
     if (helper) add({ status: 'ok', label: 'Git knows how to sign in to GitHub', detail: helper });
-    else add({ status: 'warn', label: 'No GitHub sign-in configured for Git', fix: 'pushpilot setup (signs in with GitHub CLI)' });
+    else add({ status: 'warn', label: 'No GitHub sign-in configured for Git', fix: 'tuggo setup (signs in with GitHub CLI)' });
   }
 
   // GitHub CLI
@@ -49,9 +49,9 @@ export async function doctor(repo: CanCheck): Promise<Check[]> {
     add({ status: 'ok', label: 'GitHub CLI installed', detail: ghVer });
     const login = await git.ghLogin(repo);
     if (login) add({ status: 'ok', label: 'Signed in to GitHub', detail: login });
-    else add({ status: 'warn', label: 'Not signed in to GitHub CLI', fix: 'pushpilot setup  (or: gh auth login --web)' });
+    else add({ status: 'warn', label: 'Not signed in to GitHub CLI', fix: 'tuggo setup  (or: gh auth login --web)' });
   } else {
-    add({ status: 'warn', label: 'GitHub CLI (gh) not installed', detail: 'needed to create repos and sign in safely', fix: 'pushpilot setup' });
+    add({ status: 'warn', label: 'GitHub CLI (gh) not installed', detail: 'needed to create repos and sign in safely', fix: 'tuggo setup' });
   }
 
   // Current folder
@@ -62,7 +62,7 @@ export async function doctor(repo: CanCheck): Promise<Check[]> {
 
     const url = await git.remoteUrl(repo);
     if (!url) {
-      add({ status: 'info', label: 'No remote yet', fix: 'pushpilot push can create a GitHub repo for you' });
+      add({ status: 'info', label: 'No remote yet', fix: 'tuggo push can create a GitHub repo for you' });
     } else if (hasCredentialsInUrl(url)) {
       const parsed = parseGitHubUrl(stripCredentials(url));
       add({
@@ -83,7 +83,7 @@ export async function doctor(repo: CanCheck): Promise<Check[]> {
       });
     }
   } else if (gitVer) {
-    add({ status: 'info', label: 'This folder is not a Git repository', fix: 'cd into your project, then run pushpilot push' });
+    add({ status: 'info', label: 'This folder is not a Git repository', fix: 'cd into your project, then run tuggo push' });
   }
 
   return checks;

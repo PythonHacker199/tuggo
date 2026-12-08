@@ -17,7 +17,7 @@ const common = {
   format: 'cjs',
   target: 'node20',
   external: ['vscode'],
-  // Resolve @pushpilot/core to its TypeScript sources (the "source" export).
+  // Resolve @tuggo/core to its TypeScript sources (the "source" export).
   conditions: ['source'],
   sourcemap: production ? false : 'linked',
   minify: production,

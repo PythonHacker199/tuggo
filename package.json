@@ -1,13 +1,14 @@
 {
-  "name": "pushpilot-monorepo",
+  "name": "tuggo-monorepo",
   "version": "0.2.0",
   "private": true,
-  "description": "PushPilot – a safe, beginner-friendly assistant that sets up Git and pushes your code to GitHub. Shared TypeScript core + CLI.",
+  "description": "Tuggo – a safe, beginner-friendly assistant that sets up Git and pushes your code to GitHub. Shared TypeScript core, CLI, VS Code extension and desktop app.",
   "type": "module",
   "workspaces": [
     "packages/core",
     "packages/cli",
-    "packages/vscode"
+    "packages/vscode",
+    "packages/desktop"
   ],
   "engines": {
     "node": ">=20"
@@ -15,11 +16,13 @@
   "scripts": {
     "start": "node --conditions=source packages/cli/src/bin.ts",
     "test": "node --conditions=source --test \"packages/*/test/*.test.ts\"",
-    "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p packages/core && tsc -p packages/cli && npm run build -w pushpilot-vscode",
-    "test:vscode": "npm test -w pushpilot-vscode",
-    "package:vscode": "npm run package -w pushpilot-vscode",
-    "check": "npm run typecheck && npm test"
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/desktop/renderer",
+    "build": "tsc -p packages/core && tsc -p packages/cli && npm run build -w tuggo-vscode && npm run build -w tuggo-desktop",
+    "test:vscode": "npm test -w tuggo-vscode",
+    "package:vscode": "npm run package -w tuggo-vscode",
+    "check": "npm run typecheck && npm test",
+    "desktop": "npm start -w tuggo-desktop",
+    "test:desktop": "npm run smoke -w tuggo-desktop"
   },
   "keywords": [
     "git",

@@ -40,12 +40,12 @@ export interface NextStep {
  */
 export async function openRepo(engine: Engine): Promise<boolean> {
   if (!(await git.gitVersion(engine))) {
-    engine.ui.error('Git is not installed or not on your PATH. Run: pushpilot setup');
+    engine.ui.error('Git is not installed or not on your PATH. Run: tuggo setup');
     return false;
   }
   const root = (await git.isRepo(engine)) ? await git.repoRoot(engine) : null;
   if (!root) {
-    engine.ui.error('This folder is not a Git repository. Run pushpilot init to start one (or pushpilot push to do everything).');
+    engine.ui.error('This folder is not a Git repository. Run tuggo init to start one (or tuggo push to do everything).');
     return false;
   }
   engine.cwd = root;
@@ -98,17 +98,17 @@ export function nextStep(s: Omit<RepoSummary, 'next'>): NextStep {
   }
   if (s.operation === 'merge') {
     return s.conflicts.length
-      ? { command: null, reason: 'A merge stopped on a conflict. Fix the files listed (remove the <<<<<<< ======= >>>>>>> lines), then run pushpilot save to finish it – or git merge --abort to undo.' }
-      : { command: 'pushpilot save', reason: 'All conflicts are fixed – save to finish the merge.' };
+      ? { command: null, reason: 'A merge stopped on a conflict. Fix the files listed (remove the <<<<<<< ======= >>>>>>> lines), then run tuggo save to finish it – or git merge --abort to undo.' }
+      : { command: 'tuggo save', reason: 'All conflicts are fixed – save to finish the merge.' };
   }
   if (s.operation) return { command: null, reason: `A ${s.operation} is in progress. Finish it with git ${s.operation} --continue, or undo it with git ${s.operation} --abort.` };
-  if (s.changes.length) return { command: 'pushpilot save', reason: 'You have changes that are not saved (committed) yet.' };
-  if (!s.hasCommits) return { command: null, reason: 'Nothing here yet – add some files to this folder, then run pushpilot save.' };
-  if (!s.remote) return { command: 'pushpilot push', reason: 'This project is not connected to GitHub yet.' };
-  if (!s.branch) return { command: 'pushpilot branch switch', reason: 'You are not on a branch (detached HEAD). Switch to a branch before making changes.' };
-  if (!s.upstream) return { command: 'pushpilot push', reason: `Branch "${s.branch}" is not on GitHub yet.` };
-  if (s.ahead && s.behind) return { command: 'pushpilot sync', reason: `You and GitHub both have new commits (${s.ahead} here, ${s.behind} there).` };
-  if (s.behind) return { command: 'pushpilot pull', reason: `GitHub has ${s.behind} new commit(s) you don't have yet.` };
-  if (s.ahead) return { command: 'pushpilot push', reason: `You have ${s.ahead} commit(s) that are not on GitHub yet.` };
+  if (s.changes.length) return { command: 'tuggo save', reason: 'You have changes that are not saved (committed) yet.' };
+  if (!s.hasCommits) return { command: null, reason: 'Nothing here yet – add some files to this folder, then run tuggo save.' };
+  if (!s.remote) return { command: 'tuggo push', reason: 'This project is not connected to GitHub yet.' };
+  if (!s.branch) return { command: 'tuggo branch switch', reason: 'You are not on a branch (detached HEAD). Switch to a branch before making changes.' };
+  if (!s.upstream) return { command: 'tuggo push', reason: `Branch "${s.branch}" is not on GitHub yet.` };
+  if (s.ahead && s.behind) return { command: 'tuggo sync', reason: `You and GitHub both have new commits (${s.ahead} here, ${s.behind} there).` };
+  if (s.behind) return { command: 'tuggo pull', reason: `GitHub has ${s.behind} new commit(s) you don't have yet.` };
+  if (s.ahead) return { command: 'tuggo push', reason: `You have ${s.ahead} commit(s) that are not on GitHub yet.` };
   return { command: null, reason: 'Everything is saved and up to date (as of the last sync).' };
 }

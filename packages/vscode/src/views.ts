@@ -3,7 +3,7 @@
 
 import * as vscode from 'vscode';
 import { basename, dirname, join } from 'node:path';
-import type { BranchInfo, ChangeListItem, FileStatus } from '@pushpilot/core';
+import type { BranchInfo, ChangeListItem, FileStatus } from '@tuggo/core';
 import type { RepoState } from './state.ts';
 import { branchDescription, changeDescription, nextAction, syncDescription } from './present.ts';
 
@@ -71,7 +71,7 @@ export class RepoView extends View<vscode.TreeItem> {
         description: 'click to set it up',
         icon: 'warning',
         colour: 'problemsWarningIcon.foreground',
-        command: { command: 'pushpilot.setup', title: 'Set up Git and GitHub' },
+        command: { command: 'tuggo.setup', title: 'Set up Git and GitHub' },
       })];
     }
     if (state?.kind !== 'repo') return []; // the welcome text explains what to do
@@ -93,7 +93,7 @@ export class RepoView extends View<vscode.TreeItem> {
         description: `${s.lastCommit.short} · ${s.lastCommit.relative}`,
         tooltip: `${s.lastCommit.short} by ${s.lastCommit.author}, ${s.lastCommit.relative}`,
         icon: 'git-commit',
-        command: { command: 'pushpilot.history', title: 'Show history' },
+        command: { command: 'tuggo.history', title: 'Show history' },
       }));
     } else {
       items.push(item('No commits yet', { icon: 'git-commit' }));
@@ -111,7 +111,7 @@ export class RepoView extends View<vscode.TreeItem> {
       items.push(item(`${s.changes.length} unsaved change(s)`, {
         description: `${staged} staged · ${unstaged} not staged · ${untracked} new`,
         icon: 'edit',
-        command: { command: 'pushpilot.diff', title: 'Show all changes' },
+        command: { command: 'tuggo.diff', title: 'Show all changes' },
       }));
     }
     return items;
@@ -142,7 +142,7 @@ export class ChangeItem extends vscode.TreeItem {
     const [icon, colour] = change.risky ? ['warning', 'problemsErrorIcon.foreground'] : STATUS_ICON[change.status];
     this.iconPath = new vscode.ThemeIcon(icon, new vscode.ThemeColor(colour));
     this.contextValue = 'change';
-    this.command = { command: 'pushpilot.openDiff', title: 'Show changes', arguments: [change.path] };
+    this.command = { command: 'tuggo.openDiff', title: 'Show changes', arguments: [change.path] };
   }
 }
 
@@ -159,7 +159,7 @@ export class ChangesView extends View<vscode.TreeItem> {
         tooltip: 'Worked out on this computer from the files you changed. You can edit it before saving.',
         icon: 'lightbulb',
         colour: 'charts.yellow',
-        command: { command: 'pushpilot.save', title: 'Save (commit) my changes' },
+        command: { command: 'tuggo.save', title: 'Save (commit) my changes' },
         contextValue: 'suggestion',
       }));
     }

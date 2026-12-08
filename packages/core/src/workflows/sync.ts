@@ -37,13 +37,13 @@ export async function sync(engine: Engine, { push = true }: SyncOptions = {}): P
   }
   const branch = await git.currentBranch(engine);
   if (!branch) {
-    ui.error('You are not on a branch (detached HEAD). Switch to one first: pushpilot branch switch <name>');
+    ui.error('You are not on a branch (detached HEAD). Switch to one first: tuggo branch switch <name>');
     return 'blocked';
   }
   const upstream = await git.upstream(engine);
   if (!upstream) {
-    if (await git.remoteUrl(engine)) ui.warn(`Branch "${branch}" is not on GitHub yet. Run pushpilot push to upload it the first time.`);
-    else ui.warn('This project is not connected to GitHub yet. Run pushpilot push to connect it.');
+    if (await git.remoteUrl(engine)) ui.warn(`Branch "${branch}" is not on GitHub yet. Run tuggo push to upload it the first time.`);
+    else ui.warn('This project is not connected to GitHub yet. Run tuggo push to connect it.');
     return 'no-upstream';
   }
   const remote = (await git.getConfig(engine, `branch.${branch}.remote`)) || 'origin';
@@ -69,7 +69,7 @@ export async function sync(engine: Engine, { push = true }: SyncOptions = {}): P
   // 2. Where do we stand?
   const ab = await git.aheadBehind(engine);
   if (!ab) {
-    ui.error(`Could not compare "${branch}" with ${upstream}. Does that branch still exist on GitHub? (pushpilot branch shows "gone" if not.)`);
+    ui.error(`Could not compare "${branch}" with ${upstream}. Does that branch still exist on GitHub? (tuggo branch shows "gone" if not.)`);
     return 'failed';
   }
   let { ahead } = ab;
@@ -92,7 +92,7 @@ export async function sync(engine: Engine, { push = true }: SyncOptions = {}): P
       ui.success('Dry run finished – nothing was changed.');
       return 'dry-run';
     }
-    if (ahead) ui.info(`You have ${ahead} commit(s) that are not on GitHub yet. Run pushpilot push (or pushpilot sync) to upload them.`);
+    if (ahead) ui.info(`You have ${ahead} commit(s) that are not on GitHub yet. Run tuggo push (or tuggo sync) to upload them.`);
     ui.success(behind ? `Pulled ${behind} commit(s) from ${upstream}.` : `Nothing new on ${upstream}.`);
     return 'pulled';
   }
@@ -100,14 +100,14 @@ export async function sync(engine: Engine, { push = true }: SyncOptions = {}): P
     const pushed = await engine.runStep({
       id: 'push',
       title: `Upload ${ahead} commit(s) to ${upstream}`,
-      why: 'Sends your new commits to GitHub. PushPilot never force-pushes.',
+      why: 'Sends your new commits to GitHub. Tuggo never force-pushes.',
       risk: 'medium',
       action: execAction('git', ['push', remote, `HEAD:${remoteRef}`]),
     });
     if (pushed.status === 'skipped') return 'cancelled';
     if (pushed.status === 'failed') {
       if (isRejectedPush(pushed.stderr)) {
-        ui.warn('\nGitHub got new commits while you were syncing. Run pushpilot sync again.');
+        ui.warn('\nGitHub got new commits while you were syncing. Run tuggo sync again.');
       } else {
         const explanation = explainPushError(pushed.stderr);
         ui.error(`\n${explanation.title}`);
@@ -127,7 +127,7 @@ export async function sync(engine: Engine, { push = true }: SyncOptions = {}): P
     ui.success(`In sync: "${branch}" matches ${upstream}.`);
     return behind ? 'synced' : 'pushed';
   }
-  ui.warn(`Finished, but "${branch}" and ${upstream} still differ (${after?.ahead ?? '?'} ahead, ${after?.behind ?? '?'} behind). Run pushpilot sync again.`);
+  ui.warn(`Finished, but "${branch}" and ${upstream} still differ (${after?.ahead ?? '?'} ahead, ${after?.behind ?? '?'} behind). Run tuggo sync again.`);
   return 'failed';
 }
 
@@ -140,10 +140,10 @@ async function integrate(
   // Uncommitted changes to tracked files could clash with what comes in.
   const dirty = (await git.status(engine)).filter((e) => e.x !== '?');
   if (dirty.length) {
-    ui.error(`\nYou have ${dirty.length} unsaved change(s), so PushPilot will not bring in GitHub's changes yet:`);
+    ui.error(`\nYou have ${dirty.length} unsaved change(s), so Tuggo will not bring in GitHub's changes yet:`);
     dirty.slice(0, 10).forEach((e) => ui.say(`  ${e.path}`));
     if (dirty.length > 10) ui.say(`  … and ${dirty.length - 10} more`);
-    ui.say('Save them first with pushpilot save (or put them aside with git stash), then run this again.');
+    ui.say('Save them first with tuggo save (or put them aside with git stash), then run this again.');
     return 'blocked';
   }
 
@@ -222,7 +222,7 @@ async function integrate(
     }
   }
   if (!ahead && /not possible to fast-forward|diverging/i.test(result.stderr)) {
-    ui.warn('GitHub changed again while you were deciding. Run pushpilot sync again.');
+    ui.warn('GitHub changed again while you were deciding. Run tuggo sync again.');
   }
   return 'failed';
 }
@@ -232,13 +232,13 @@ export function explainUnfinished(engine: Engine, op: git.Operation, conflicts: 
   const { ui } = engine;
   ui.heading(conflicts.length ? 'Some files changed in both places (a conflict)' : `A ${op} is not finished yet`);
   if (conflicts.length) {
-    ui.say('PushPilot stopped here and kept your files. Inside each one, both versions are marked like this:');
+    ui.say('Tuggo stopped here and kept your files. Inside each one, both versions are marked like this:');
     ui.say('  <<<<<<<  your version  =======  GitHub\'s version  >>>>>>>');
     ui.say('Conflicted files:');
     conflicts.forEach((f) => ui.say(`  ${f}`));
   }
   if (op === 'merge') {
-    ui.say('To finish: edit each file, keep the right lines, delete the marker lines, then run pushpilot save.');
+    ui.say('To finish: edit each file, keep the right lines, delete the marker lines, then run tuggo save.');
     ui.say('To undo the whole merge instead:  git merge --abort');
   } else if (op === 'rebase') {
     ui.say('To finish: edit each file, then run  git add <file>  and  git rebase --continue');

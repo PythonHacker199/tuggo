@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Tuggo logo: a tugboat whose smoke is an upward arrow">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22B8E6"/>
+      <stop offset="1" stop-color="#0B4F75"/>
+    </linearGradient>
+    <clipPath id="badge">
+      <rect width="128" height="128" rx="28"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#badge)">
+    <rect width="128" height="128" fill="url(#sky)"/>
+    <!-- Smoke shaped like an "upload" arrow -->
+    <path d="M84 12 L97 27 H89.5 V36 H78.5 V27 H71 Z" fill="#E0F4FF"/>
+    <!-- Funnel -->
+    <rect x="77" y="40" width="14" height="38" rx="2.5" fill="#F8FAFC"/>
+    <rect x="77" y="46" width="14" height="6" fill="#F97316"/>
+    <!-- Wheelhouse -->
+    <rect x="38" y="50" width="34" height="28" rx="5" fill="#F8FAFC"/>
+    <rect x="43" y="56" width="10" height="9" rx="2" fill="#0B4F75"/>
+    <rect x="57" y="56" width="10" height="9" rx="2" fill="#0B4F75"/>
+    <!-- Hull -->
+    <path d="M12 76 H116 L105 97 Q103 101 97 101 H31 Q25 101 22.5 96.5 Z" fill="#F97316"/>
+    <rect x="12" y="76" width="104" height="6" rx="1.5" fill="#9A3412"/>
+    <circle cx="30" cy="89" r="3.2" fill="#FFF7ED"/>
+    <circle cx="44" cy="89" r="3.2" fill="#FFF7ED"/>
+    <!-- Water -->
+    <path d="M-2 110 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#E0F4FF" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-2 110 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V130 H-2 Z" fill="#0B4F75" opacity=".55"/>
+  </g>
+</svg>

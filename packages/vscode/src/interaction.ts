@@ -1,10 +1,10 @@
 // The VS Code implementation of the core's Interaction interface.
-// Messages go to the "PushPilot" log; questions go through the Prompter
+// Messages go to the "Tuggo" log; questions go through the Prompter
 // (pickers, input boxes, modal approvals); programs that need a terminal
 // (installers, GitHub sign-in) open in a VS Code terminal.
 
-import { formatCommand } from '@pushpilot/core';
-import type { Interaction, Option, Step, StepResult } from '@pushpilot/core';
+import { formatCommand } from '@tuggo/core';
+import type { Interaction, Option, Step, StepResult } from '@tuggo/core';
 import type { Prompter } from './prompter.ts';
 import { changeDescription } from './present.ts';
 

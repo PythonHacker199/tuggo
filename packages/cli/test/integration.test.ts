@@ -18,7 +18,7 @@ let env: NodeJS.ProcessEnv;
 let counter = 0;
 
 before(() => {
-  base = mkdtempSync(join(tmpdir(), 'pushpilot-test-'));
+  base = mkdtempSync(join(tmpdir(), 'tuggo-test-'));
   const home = join(base, 'home');
   mkdirSync(home);
   const globalConfig = join(home, '.gitconfig');

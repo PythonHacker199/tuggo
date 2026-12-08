@@ -1,8 +1,8 @@
 // Pure presentation helpers for the VS Code extension. No `vscode` import here,
 // so these are unit-tested with node --test like the rest of the project.
 
-import { formatCommand } from '@pushpilot/core';
-import type { BranchInfo, ChangeListItem, Check, NextStep, RepoSummary, Step } from '@pushpilot/core';
+import { formatCommand } from '@tuggo/core';
+import type { BranchInfo, ChangeListItem, Check, NextStep, RepoSummary, Step } from '@tuggo/core';
 
 /** "↑2 ↓1"; empty when nothing to upload or download. */
 export function arrows(ahead: number | null, behind: number | null): string {
@@ -36,11 +36,11 @@ export interface NextAction {
 }
 
 const NEXT_ACTIONS: Record<string, NextAction> = {
-  'pushpilot save': { commandId: 'pushpilot.save', title: 'Save your changes' },
-  'pushpilot push': { commandId: 'pushpilot.push', title: 'Upload to GitHub' },
-  'pushpilot pull': { commandId: 'pushpilot.pull', title: 'Get changes from GitHub' },
-  'pushpilot sync': { commandId: 'pushpilot.sync', title: 'Sync with GitHub' },
-  'pushpilot branch switch': { commandId: 'pushpilot.branch.switch', title: 'Switch to a branch' },
+  'tuggo save': { commandId: 'tuggo.save', title: 'Save your changes' },
+  'tuggo push': { commandId: 'tuggo.push', title: 'Upload to GitHub' },
+  'tuggo pull': { commandId: 'tuggo.pull', title: 'Get changes from GitHub' },
+  'tuggo sync': { commandId: 'tuggo.sync', title: 'Sync with GitHub' },
+  'tuggo branch switch': { commandId: 'tuggo.branch.switch', title: 'Switch to a branch' },
 };
 
 /** Turn the core's next step (a CLI command) into something to click in VS Code. */
@@ -88,7 +88,7 @@ export function isRelevantChange(path: string): boolean {
 
 const CHECK_ICONS: Record<Check['status'], string> = { ok: '✓', warn: '!', fail: '✗', info: 'i' };
 
-/** `pushpilot doctor` as log lines. */
+/** `tuggo doctor` as log lines. */
 export function doctorLines(checks: Check[]): string[] {
   const lines: string[] = [];
   for (const check of checks) {
@@ -102,5 +102,5 @@ export function doctorVerdict(checks: Check[]): { ok: boolean; text: string } {
   const fails = checks.filter((c) => c.status === 'fail').length;
   const warns = checks.filter((c) => c.status === 'warn').length;
   if (!fails && !warns) return { ok: true, text: 'All good – you are ready to push.' };
-  return { ok: false, text: `${fails} problem(s), ${warns} warning(s). "PushPilot: Set up Git and GitHub" fixes most of them.` };
+  return { ok: false, text: `${fails} problem(s), ${warns} warning(s). "Tuggo: Set up Git and GitHub" fixes most of them.` };
 }

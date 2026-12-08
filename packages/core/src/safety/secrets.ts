@@ -4,12 +4,16 @@
 //   large for GitHub. Blocks the commit.
 // - Warn severity = looks like a hard-coded password, or a large file. Asks.
 // - Values are always masked; a full secret is never returned.
-// - A line containing "pushpilot:allow" is skipped (for known false alarms).
+// - A line containing "tuggo:allow" is skipped (for known false alarms).
+//   The old "pushpilot:allow" marker (from before the rename) still works.
 
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CanCheck } from '../exec/run.ts';
 import type { Finding, ScanReport, Severity } from '../types.ts';
+
+/** tuggo:allow, plus the marker used before the rename. */
+const ALLOW_MARKERS = ['tuggo:allow', 'pushpilot' + ':allow'];
 
 export const MAX_SCAN_BYTES = 1024 * 1024;
 export const LARGE_FILE_WARN_BYTES = 50 * 1024 * 1024;
@@ -115,7 +119,7 @@ export function scanText(file: string, text: string): Finding[] {
   if (!text) return findings;
 
   text.split(/\r?\n/).forEach((lineText, index) => {
-    if (lineText.includes('pushpilot:allow')) return;
+    if (ALLOW_MARKERS.some((m) => lineText.includes(m))) return;
     const lineFindings: Finding[] = [];
     for (const rule of CONTENT_RULES) {
       for (const match of lineText.matchAll(rule.re)) {
@@ -148,7 +152,7 @@ export function maskSecrets(text: string): string {
   return text.split('\n').map((line) => {
     if (inKey) {
       if (/-----END [A-Z0-9 ]*PRIVATE KEY/.test(line)) inKey = false;
-      else return line.replace(/^([+\- ]?).*$/, '$1[private key hidden by PushPilot]');
+      else return line.replace(/^([+\- ]?).*$/, '$1[private key hidden by Tuggo]');
     }
     if (/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY/.test(line)) inKey = true;
     let masked = line;

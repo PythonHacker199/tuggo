@@ -1,4 +1,4 @@
-// @pushpilot/core – the shared engine used by every PushPilot interface.
+// @tuggo/core – the shared engine used by every Tuggo interface.
 
 export type * from './types.ts';
 

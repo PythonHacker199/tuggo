@@ -6,7 +6,7 @@
 
 import readline from 'node:readline';
 import { stdin, stdout } from 'node:process';
-import type { AskOptions, Option } from '@pushpilot/core';
+import type { AskOptions, Option } from '@tuggo/core';
 
 const colorOn = Boolean(stdout.isTTY) && !('NO_COLOR' in process.env) && process.env.TERM !== 'dumb';
 const paint = (code: number) => (text: string | number): string =>
