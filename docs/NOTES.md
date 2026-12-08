@@ -68,7 +68,16 @@ Target users: students and first-time developers (like 1st-year club members) wh
   - `workflows/doctor.ts`, `setup.ts`, `push.ts`: the flows, built from steps.
   - `workflows/repo.ts` (summary + next step), `init.ts`, `stage.ts`, `save.ts` (commit-message suggestion), `sync.ts` (pull/sync), `branch.ts`, `inspect.ts` (diff, history).
 - **`packages/cli` (`pushpilot`, alias `pp`):** `terminal.ts` (prompts, colours), `interaction.ts` (the terminal `Interaction`), `commands.ts`, `main.ts`, `bin.ts`.
-- **Tests:** `packages/core/test` (scanner, helpers, engine contract) and `packages/cli/test` (end-to-end runs of the real CLI against temp repos, with a local bare repo standing in for GitHub).
+- **`packages/vscode` (`pushpilot-vscode`):** the VS Code extension, bundled with esbuild (core included) into one `dist/extension.cjs`; the `.vsix` has no dependencies.
+  - `interaction.ts`: the VS Code `Interaction`. Messages go to the PushPilot log, questions go through a `Prompter`, and approvals are modal dialogs that show the exact command.
+  - `prompter.ts`: the real VS Code dialogs. Tests swap in a scripted one.
+  - `state.ts`: the read-only snapshot. `views.ts`: the Repository, Changes and Branches views. `documents.ts`: read-only diff and history documents, with secrets masked.
+  - `present.ts`: pure display helpers, unit-tested without VS Code. `extension.ts`: commands, status bar, refresh and the terminal runner.
+- **Tests:**
+  - `packages/core/test`: scanner, helpers, engine contract.
+  - `packages/cli/test`: end-to-end runs of the real CLI against temp repos, with a local bare repo standing in for GitHub.
+  - `packages/vscode/test`: the display helpers.
+  - `packages/vscode/test-e2e`: the extension running inside a real VS Code (`npm run test:vscode`). It uses the installed VS Code with a throwaway profile and no download.
 
 ### Decisions log
 
@@ -90,6 +99,11 @@ Target users: students and first-time developers (like 1st-year club members) wh
 | 7 Dec 2026 | Deleting an unmerged branch needs the branch name typed | That's the one branch delete that loses work. Merged branches only need a yes. |
 | 7 Dec 2026 | Unrelated histories need the word "merge" typed | Joining two separate histories is almost always a mistake (wrong remote); make the user stop and read. |
 | 7 Dec 2026 | `diff` and `history` mask secrets too, and ignore external diff tools | Output may be pasted into chats or issues; `--no-ext-diff` stops a configured diff tool from running. |
+| 8 Dec 2026 | VS Code signs in with the GitHub CLI too, not VS Code's GitHub account | VS Code's account API would hand the extension a token and need its own API calls. With `gh auth login --web` in a VS Code terminal, safety rule 1 stays true in every interface. Changes ARCHITECTURE-V2 §4.3. |
+| 8 Dec 2026 | Interactive programs run in a VS Code terminal (`Interaction.runInteractive`) | The extension host has no terminal. The engine still shows and approves the step; the interface only hosts the program, still without a shell. |
+| 8 Dec 2026 | Bundle the extension with esbuild (dev only) | One CommonJS file with the core inside: no `node_modules` in the `.vsix`, nothing to resolve at runtime. |
+| 8 Dec 2026 | Extension tests run on the installed VS Code, not a downloaded copy | No ~150 MB download. A throwaway profile, extensions folder and Git config keep the user's setup untouched. Telemetry, updates, built-in Git and chat are off in the test profile. |
+| 8 Dec 2026 | Sidebar refreshes use `GIT_OPTIONAL_LOCKS=0` and pause while a task runs | A background `git status` must never lock the index just as the user commits ("index.lock exists"). |
 | 7 Dec 2026 | `pushpilot rpc` moved to its own step after phase 2 | The approval protocol over stdin/stdout deserves its own design and tests; the CLI commands didn't need to wait for it. |
 
 ## 5. Roadmap
@@ -116,7 +130,7 @@ Target users: students and first-time developers (like 1st-year club members) wh
 **Phase 3: reach**
 - [ ] Publish to npm (`npx pushpilot`)
 - [ ] Standalone binaries for Windows/macOS/Linux (Node SEA) so beginners don't need Node
-- [ ] VS Code extension that calls the same core
+- [x] VS Code extension that calls the same core (private `.vsix`; Marketplace later)
 - [ ] Hindi/Hinglish messages option
 - [ ] SSH key setup as an alternative to HTTPS
 
@@ -140,4 +154,9 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - **7 Dec 2026:** Idea, safety contract and architecture written. MVP scaffolded: doctor, setup, push, scan, secret scanner, tests.
 - **7 Dec 2026:** v0.1 pushed to a private GitHub repo. v2 blueprint (CLI + desktop + VS Code on one shared core) audited. See [ARCHITECTURE-V2.md](ARCHITECTURE-V2.md) for the audit, gap analysis and migration plan. Open decision: core language (TypeScript vs Python).
 - **7 Dec 2026:** Decision: **TypeScript core**. v2 phase 1 done: npm workspaces with `packages/core` and `packages/cli`; every change now runs through the plan/step engine (risk levels, stale-plan check, backups); large-file check added; old `src/`, `bin/`, `test/` removed. 51 tests pass (the 39 v0.1 tests ported, plus 12 engine tests); typecheck and build clean; secret self-scan clean. Committed as 597821a and pushed (private repo).
-- **7 Dec 2026:** v2 phase 2 (CLI v2): overview, `status`, `init`, `stage`, `save` (local commit-message suggestion), `pull`, `sync` (fast-forward / merge / rebase, conflicts explained, unrelated histories guarded), `history`, `diff` (secrets masked), `branch`, `--json`. 78 tests pass, including end-to-end runs for diverged and conflict `sync` against a local bare "GitHub". Typecheck and build clean; secret self-scan clean. `pushpilot rpc` is the next slice. Not committed yet.
+- **7 Dec 2026:** v2 phase 2 (CLI v2): overview, `status`, `init`, `stage`, `save` (local commit-message suggestion), `pull`, `sync` (fast-forward / merge / rebase, conflicts explained, unrelated histories guarded), `history`, `diff` (secrets masked), `branch`, `--json`. 78 tests pass, including end-to-end runs for diverged and conflict `sync` against a local bare "GitHub". Typecheck and build clean; secret self-scan clean. `pushpilot rpc` is the next slice. Committed as 35156f0 and pushed.
+- **8 Dec 2026:** v2 phase 3, the VS Code extension (`packages/vscode`).
+  - Built: a sidebar (Repository with the next step, Changes with the suggested commit, Branches), a status-bar branch, 19 commands, modal approvals that show the exact command, high-risk steps that need a typed word, read-only diff and history documents with secrets masked, and sign-in through `gh` in a VS Code terminal.
+  - Core additions: `Interaction.runInteractive`, `previewCommitMessage`, and the exported `signInStep`.
+  - Tests: 85 unit, engine and CLI tests, plus 10 extension tests inside a real VS Code (save, declined approval, sync, the conflict cycle, branch delete with a typed name, masking, history, terminal).
+  - Package: a private `.vsix` of 33 KB. Secret self-scan clean. Not committed yet.

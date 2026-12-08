@@ -1,0 +1,313 @@
+{
+  "name": "pushpilot-vscode",
+  "displayName": "PushPilot",
+  "description": "Save, sync and push to GitHub safely: asks before every change, explains each step, and blocks secret leaks.",
+  "version": "0.3.0",
+  "publisher": "pushpilot",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PythonHacker199/pushpilot.git"
+  },
+  "engines": {
+    "vscode": "^1.146.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "github",
+    "beginner",
+    "secrets",
+    "commit"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "workspaceContains:.git"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pushpilot",
+          "title": "PushPilot",
+          "icon": "media/pushpilot.svg"
+        }
+      ]
+    },
+    "views": {
+      "pushpilot": [
+        {
+          "id": "pushpilot.repo",
+          "name": "Repository"
+        },
+        {
+          "id": "pushpilot.changes",
+          "name": "Changes"
+        },
+        {
+          "id": "pushpilot.branches",
+          "name": "Branches"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "pushpilot.repo",
+        "contents": "Open a folder to use PushPilot.\n[Open Folder](command:vscode.openFolder)",
+        "when": "workbenchState == empty"
+      },
+      {
+        "view": "pushpilot.repo",
+        "contents": "This folder is not a Git repository yet.\n[Start a repository](command:pushpilot.init)\nNew to Git? Check that everything is installed:\n[Check my setup](command:pushpilot.doctor)",
+        "when": "workbenchState != empty && !pushpilot.isRepo"
+      },
+      {
+        "view": "pushpilot.changes",
+        "contents": "No unsaved changes.",
+        "when": "pushpilot.isRepo"
+      }
+    ],
+    "commands": [
+      {
+        "command": "pushpilot.refresh",
+        "title": "Refresh",
+        "category": "PushPilot",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "pushpilot.save",
+        "title": "Save (commit) my changes",
+        "category": "PushPilot",
+        "icon": "$(check)"
+      },
+      {
+        "command": "pushpilot.sync",
+        "title": "Sync with GitHub",
+        "category": "PushPilot",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "pushpilot.pull",
+        "title": "Get changes from GitHub (pull)",
+        "category": "PushPilot",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "pushpilot.push",
+        "title": "Upload to GitHub (push)",
+        "category": "PushPilot",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "pushpilot.stage",
+        "title": "Choose files for the next commit (stage)",
+        "category": "PushPilot"
+      },
+      {
+        "command": "pushpilot.init",
+        "title": "Start a repository here",
+        "category": "PushPilot"
+      },
+      {
+        "command": "pushpilot.history",
+        "title": "Show history",
+        "category": "PushPilot",
+        "icon": "$(history)"
+      },
+      {
+        "command": "pushpilot.diff",
+        "title": "Show all changes",
+        "category": "PushPilot",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "pushpilot.openDiff",
+        "title": "Show changes in this file",
+        "category": "PushPilot"
+      },
+      {
+        "command": "pushpilot.openFile",
+        "title": "Open file",
+        "category": "PushPilot",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "pushpilot.branch.create",
+        "title": "New branch",
+        "category": "PushPilot",
+        "icon": "$(add)"
+      },
+      {
+        "command": "pushpilot.branch.switch",
+        "title": "Switch branch",
+        "category": "PushPilot",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "pushpilot.branch.delete",
+        "title": "Delete branch",
+        "category": "PushPilot",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "pushpilot.doctor",
+        "title": "Check my setup (doctor)",
+        "category": "PushPilot"
+      },
+      {
+        "command": "pushpilot.scan",
+        "title": "Scan staged files for secrets",
+        "category": "PushPilot"
+      },
+      {
+        "command": "pushpilot.setup",
+        "title": "Set up Git and GitHub",
+        "category": "PushPilot"
+      },
+      {
+        "command": "pushpilot.signIn",
+        "title": "Sign in to GitHub",
+        "category": "PushPilot"
+      },
+      {
+        "command": "pushpilot.showOutput",
+        "title": "Show log",
+        "category": "PushPilot",
+        "icon": "$(output)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "pushpilot.openDiff",
+          "when": "false"
+        },
+        {
+          "command": "pushpilot.openFile",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "pushpilot.save",
+          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "group": "navigation@1"
+        },
+        {
+          "command": "pushpilot.sync",
+          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "group": "navigation@2"
+        },
+        {
+          "command": "pushpilot.refresh",
+          "when": "view == pushpilot.repo",
+          "group": "navigation@3"
+        },
+        {
+          "command": "pushpilot.pull",
+          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "group": "1_remote@1"
+        },
+        {
+          "command": "pushpilot.push",
+          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "group": "1_remote@2"
+        },
+        {
+          "command": "pushpilot.history",
+          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "group": "2_view@1"
+        },
+        {
+          "command": "pushpilot.diff",
+          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "group": "2_view@2"
+        },
+        {
+          "command": "pushpilot.scan",
+          "when": "view == pushpilot.repo && pushpilot.isRepo",
+          "group": "3_check@1"
+        },
+        {
+          "command": "pushpilot.doctor",
+          "when": "view == pushpilot.repo",
+          "group": "3_check@2"
+        },
+        {
+          "command": "pushpilot.signIn",
+          "when": "view == pushpilot.repo",
+          "group": "4_setup@1"
+        },
+        {
+          "command": "pushpilot.setup",
+          "when": "view == pushpilot.repo",
+          "group": "4_setup@2"
+        },
+        {
+          "command": "pushpilot.showOutput",
+          "when": "view == pushpilot.repo",
+          "group": "5_log@1"
+        },
+        {
+          "command": "pushpilot.save",
+          "when": "view == pushpilot.changes",
+          "group": "navigation@1"
+        },
+        {
+          "command": "pushpilot.diff",
+          "when": "view == pushpilot.changes",
+          "group": "navigation@2"
+        },
+        {
+          "command": "pushpilot.stage",
+          "when": "view == pushpilot.changes",
+          "group": "1_stage@1"
+        },
+        {
+          "command": "pushpilot.branch.create",
+          "when": "view == pushpilot.branches",
+          "group": "navigation@1"
+        },
+        {
+          "command": "pushpilot.branch.switch",
+          "when": "view == pushpilot.branches",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "pushpilot.openFile",
+          "when": "view == pushpilot.changes && viewItem == change",
+          "group": "inline"
+        },
+        {
+          "command": "pushpilot.branch.switch",
+          "when": "view == pushpilot.branches && viewItem == branch",
+          "group": "inline"
+        },
+        {
+          "command": "pushpilot.branch.delete",
+          "when": "view == pushpilot.branches && viewItem == branch",
+          "group": "9_delete"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "test": "node scripts/build.ts --tests && node test-e2e/run.ts",
+    "package": "node scripts/build.ts --production && vsce package --no-dependencies --out dist/pushpilot-vscode.vsix"
+  },
+  "devDependencies": {
+    "@pushpilot/core": "0.2.0",
+    "@types/vscode": "~1.146.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2"
+  }
+}

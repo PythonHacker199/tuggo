@@ -5,10 +5,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, join, posix } from 'node:path';
 import { execAction } from '../engine.ts';
 import type { Engine } from '../engine.ts';
+import type { CanCheck } from '../exec/run.ts';
 import type { FileStatus } from '../types.ts';
 import * as git from '../git/queries.ts';
 import { buildIgnoreBlock, describeStatus, ignoreRuleFor } from '../git/helpers.ts';
-import { scanStaged, scanWorkingFiles } from '../safety/secrets.ts';
+import { isRiskyFileName, scanStaged, scanWorkingFiles } from '../safety/secrets.ts';
 import { fingerprint } from '../exec/fingerprint.ts';
 import { openRepo } from './repo.ts';
 import { stage } from './stage.ts';
@@ -115,8 +116,8 @@ export function withType(s: CommitSuggestion, type: CommitType): string {
 }
 
 /** Staged files with their status, for the suggestion. */
-export async function stagedChanges(engine: Engine): Promise<ChangedFile[]> {
-  const res = await engine.check('git', ['diff', '--cached', '--name-status', '-z']);
+export async function stagedChanges(r: CanCheck): Promise<ChangedFile[]> {
+  const res = await r.check('git', ['diff', '--cached', '--name-status', '-z']);
   if (res.code !== 0) return [];
   const parts = res.stdout.split('\0').filter(Boolean);
   const files: ChangedFile[] = [];
@@ -244,15 +245,42 @@ async function safetyGate(engine: Engine, root: string, dryRunPaths: string[] | 
 }
 
 /** The message Git prepared for an unfinished merge, or null when no merge is in progress. */
-export async function pendingMergeMessage(engine: Engine): Promise<string | null> {
-  if ((await git.operationInProgress(engine)) !== 'merge') return null;
-  const res = await engine.check('git', ['rev-parse', '--path-format=absolute', '--git-path', 'MERGE_MSG']);
+export async function pendingMergeMessage(r: CanCheck): Promise<string | null> {
+  if ((await git.operationInProgress(r)) !== 'merge') return null;
+  const res = await r.check('git', ['rev-parse', '--path-format=absolute', '--git-path', 'MERGE_MSG']);
   try {
     const first = readFileSync(res.stdout.trim(), 'utf8').split(/\r?\n/).find((l) => l.trim() && !l.startsWith('#'));
     return first?.trim() || 'Merge remote changes';
   } catch {
     return 'Merge remote changes';
   }
+}
+
+export interface CommitPreview {
+  message: string;
+  /** `save` will ask fix / feat / refactor / chore before using it. */
+  ambiguous: boolean;
+}
+
+/**
+ * The message `save` would suggest right now, for interfaces that show it
+ * ahead of time (the VS Code sidebar). Read-only. Uses the staged files, or –
+ * when nothing is staged – every change except secret-looking files, which is
+ * what "Stage everything" would pick. null when there is nothing to save.
+ */
+export async function previewCommitMessage(r: CanCheck): Promise<CommitPreview | null> {
+  const merge = await pendingMergeMessage(r);
+  if (merge) return { message: merge, ambiguous: false };
+  const entries = await git.status(r);
+  if (!entries.length) return null;
+  if (!(await git.hasCommits(r))) return { message: 'Initial commit', ambiguous: false };
+  const staged = await stagedChanges(r);
+  const files = staged.length
+    ? staged
+    : entries.filter((e) => !isRiskyFileName(e.path)).map((e) => ({ status: describeStatus(e), path: e.path }));
+  if (!files.length) return null;
+  const s = suggestCommitMessage(files);
+  return { message: s.message, ambiguous: s.ambiguous };
 }
 
 async function commitStep(engine: Engine, before: string | undefined, dryRunPaths: string[] | null): Promise<CommitOutcome | 'stale'> {

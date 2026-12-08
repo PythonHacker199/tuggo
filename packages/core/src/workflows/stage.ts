@@ -81,7 +81,7 @@ export async function stage(engine: Engine): Promise<Staging> {
 
     const picked: ChangeEntry[] = choice === 'all'
       ? safe
-      : await ui.pickMany('File numbers (for example 1,3,5-8)', entries.map((e) => ({ label: e.path, value: e })));
+      : await ui.pickMany('Which files should go into this commit?',entries.map((e) => ({ label: e.path, value: e })));
 
     // Files whose changes are already fully staged need no "git add".
     const paths = picked.filter((e) => e.y !== ' ').map((e) => e.path);

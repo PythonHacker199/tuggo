@@ -59,7 +59,7 @@ export function createTerminalInteraction({ toStderr = false }: TerminalOptions 
 
     choose: t.choose,
     async pickMany(question, options) {
-      const answer = await t.ask(question, {
+      const answer = await t.ask(`${question} Type their numbers, for example 1,3,5-8`, {
         validate: (v) => (t.parseSelection(v, options.length) ? null : `Use numbers from 1 to ${options.length}, like 1,3,5-8`),
       });
       return (t.parseSelection(answer, options.length) ?? []).flatMap((i) => {

@@ -1,5 +1,8 @@
 node_modules/
 dist/
+dist-test/
+.vscode-test/
+*.vsix
 *.tsbuildinfo
 coverage/
 *.log

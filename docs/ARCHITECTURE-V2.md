@@ -131,7 +131,7 @@ Week 9 of the blueprint has "OAuth/device authentication" and the GitHub REST/Gr
 PushPilot OAuth app would mean PushPilot holds tokens, which breaks safety rule #1. Instead:
 
 - **CLI / desktop:** `gh auth login --web` (as today); GitHub data via `gh api` / `gh pr` / `gh run`.
-- **VS Code:** VS Code's own `authentication.getSession('github', …)` API.
+- **VS Code:** ~~VS Code's own `authentication.getSession('github', …)` API.~~ **Changed 8 Dec 2026:** the extension also uses `gh auth login --web`, run in a VS Code terminal. The session API would hand the extension a token, which breaks rule #1.
 
 The blueprint's own release gate ("no stored GitHub passwords") is met by construction.
 
@@ -235,7 +235,7 @@ Each phase ends with all tests green and a working tool. Nothing is thrown away 
 | **0. Decide** ✅ | Choose the core language (§4.1) | Decision recorded in NOTES.md |
 | **1. Core extraction** ✅ | npm workspaces; move `git`, `secrets`, `platform`, `run` into `packages/core`; introduce `Plan`/`Step`/`Outcome` and the executor with fingerprint re-validation; port `doctor`, `scan`, `push` to plan/execute; CLI renders plans | Same behaviour as v0.1, all 39 tests pass, new executor tests (approve, cancel, stale-plan refusal) |
 | **2. CLI v2** ✅ (except `rpc`) | P0 commands: overview, `init`, `status`, `stage`, `save` (+ message suggestion), `push`, `pull`, `sync`, `history`, `diff`, `branch`; large-file check; `--json`; `pushpilot rpc` | Each command has an end-to-end test on temp repos, incl. diverged and conflict cases for `sync` |
-| **3. VS Code extension** | Sidebar (repo, changes, suggested commit, branches, quick actions), status-bar branch, commands, approvals as modals, VS Code GitHub auth | Published privately as `.vsix`; works on a sample repo; extension tests via `@vscode/test-electron` |
+| **3. VS Code extension** ✅ | Sidebar (repo, changes, suggested commit, branches, quick actions), status-bar branch, commands, approvals as modals, VS Code GitHub auth | Published privately as `.vsix`; works on a sample repo; extension tests via `@vscode/test-electron` |
 | **4. Desktop** | Tauri + React: overview, changes + diff, history graph, branches, Ctrl+K palette; core as stdio sidecar | Windows build runs on a clean machine; macOS/Linux builds in CI |
 | **5. GitHub features** | PRs, CI status, releases via `gh` | – |
 
@@ -283,6 +283,28 @@ Result: 51 tests pass (39 ported, 12 engine).
 - `--json` for the read-only commands; human messages go to stderr.
 - Tests: 78 pass (27 new). The end-to-end `sync` tests cover a fast-forward, a diverged merge, a diverged rebase, and a full conflict cycle (markers → early save refused → fix → merge commit → push), each against a local bare remote.
 - Moved to its own slice: `pushpilot rpc`. JSON-RPC over stdin/stdout, where approvals become request/response messages.
+
+### Phase 3 – done
+
+- **Built:** `packages/vscode` includes:
+  - a sidebar with Repository (the next step, clickable), Changes (the suggested commit and the files) and Branches;
+  - a status-bar branch with ↑/↓ counts;
+  - 19 commands;
+  - approvals as modal dialogs that show the exact command, with high-risk steps also needing a typed word;
+  - read-only diff and history documents, with secrets masked.
+- **How it differs from the row above:**
+  - Sign-in uses the GitHub CLI, not VS Code's GitHub auth (see §4.3).
+  - The tests run on the installed VS Code with a throwaway profile instead of a downloaded copy.
+  - Approvals use VS Code's own modals, behind a `Prompter`, so the tests can script them.
+- **Core changes:**
+  - `Interaction.runInteractive`: interfaces without a terminal run installers and sign-in in their own terminal.
+  - `previewCommitMessage()`: the suggestion before saving.
+  - `signInStep` is now exported.
+- **Exit criteria:**
+  - A private `.vsix` of 33 KB, with no dependencies.
+  - 10 extension tests inside VS Code against a temp repo with a bare "GitHub", covering save, a declined approval, sync, the conflict cycle, typed branch delete, masking, history and the terminal runner.
+  - 85 unit, engine and CLI tests.
+- **Still open:** `pushpilot rpc` (needed for the desktop app in phase 4) and a manual try-out in your own VS Code.
 
 ---
 

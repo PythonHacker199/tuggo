@@ -117,6 +117,10 @@ async function perform(engine: Engine, step: Step): Promise<StepResult> {
     }
 
     const mode = action.output ?? 'stream';
+    if (mode === 'interactive' && engine.ui.runInteractive) {
+      const code = await engine.ui.runInteractive(action.cmd, action.args, engine.cwd);
+      return emptyResult(step, code === 0 ? 'done' : 'failed', code);
+    }
     if (mode === 'interactive') engine.ui.releaseTerminal();
     const result = await run(action.cmd, action.args, {
       cwd: engine.cwd,

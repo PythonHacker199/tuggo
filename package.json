@@ -6,7 +6,8 @@
   "type": "module",
   "workspaces": [
     "packages/core",
-    "packages/cli"
+    "packages/cli",
+    "packages/vscode"
   ],
   "engines": {
     "node": ">=20"
@@ -15,7 +16,9 @@
     "start": "node --conditions=source packages/cli/src/bin.ts",
     "test": "node --conditions=source --test \"packages/*/test/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p packages/core && tsc -p packages/cli",
+    "build": "tsc -p packages/core && tsc -p packages/cli && npm run build -w pushpilot-vscode",
+    "test:vscode": "npm test -w pushpilot-vscode",
+    "package:vscode": "npm run package -w pushpilot-vscode",
     "check": "npm run typecheck && npm test"
   },
   "keywords": [

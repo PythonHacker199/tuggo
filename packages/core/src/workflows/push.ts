@@ -141,7 +141,8 @@ async function pasteRemote(engine: Engine): Promise<RemoteResult> {
   return { ok: false };
 }
 
-const signInStep: Step = {
+/** GitHub sign-in through the official GitHub CLI in the browser. PushPilot never sees the token. */
+export const signInStep: Step = {
   id: 'gh-login',
   title: 'Sign in to GitHub (opens your browser)',
   why: 'Official GitHub sign-in – PushPilot never sees your password or token.',

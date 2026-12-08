@@ -5,5 +5,5 @@
     "allowImportingTsExtensions": true,
     "customConditions": ["source"]
   },
-  "include": ["packages/*/src", "packages/*/test"]
+  "include": ["packages/*/src", "packages/*/test", "packages/*/test-e2e", "packages/*/scripts"]
 }

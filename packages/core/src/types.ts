@@ -153,4 +153,11 @@ export interface Interaction {
   stepFinished(step: Step, result: StepResult): void;
   /** Called before a program that needs the terminal for itself (installers, browser sign-in). */
   releaseTerminal(): void;
+  /**
+   * Optional: run a program that needs a terminal (installers, browser sign-in)
+   * somewhere the user can see and type into it, and resolve with its exit code.
+   * Interfaces without a terminal of their own (VS Code, desktop) implement this;
+   * the engine has already shown and approved the step. Still no shell.
+   */
+  runInteractive?(cmd: string, args: readonly string[], cwd: string): Promise<number | null>;
 }

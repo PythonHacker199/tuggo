@@ -79,6 +79,24 @@ pushpilot branch new my-idea
 
 Add `--dry-run` to any command to see exactly what would happen first.
 
+## VS Code extension
+
+The same engine also runs inside VS Code:
+- a **PushPilot sidebar** with your repository, changes (with the suggested commit message) and branches;
+- your **branch in the status bar**, which you click to do the next step;
+- **approvals as dialogs** that show the exact command.
+
+GitHub sign-in uses the same official GitHub CLI, in a VS Code terminal, so the extension never sees a token either.
+
+It isn't on the Marketplace yet. To build and install it from this repository:
+
+```bash
+npm run package:vscode      # creates packages/vscode/dist/pushpilot-vscode.vsix
+code --install-extension packages/vscode/dist/pushpilot-vscode.vsix
+```
+
+If `code` on your PATH belongs to another editor (Cursor, for example), use VS Code's own `bin/code` instead.
+
 ## Safety promises
 
 1. **Never handles your password or token.** Sign-in goes through the official GitHub CLI in your browser; the key is stored in your system's credential store.
@@ -103,6 +121,7 @@ add the comment `pushpilot:allow` on that line.
 npm test            # unit, engine and end-to-end tests (temp folders, no network)
 npm run typecheck   # strict TypeScript check of all packages and tests
 npm run build       # compile to packages/*/dist
+npm run test:vscode # extension tests inside your installed VS Code (throwaway profile, no download)
 ```
 
 The code is split in two packages:
@@ -111,6 +130,8 @@ The code is split in two packages:
   and the workflows (doctor, setup, init, stage, save, push, sync, branch, diff, history). It never prints or prompts; it talks to the user through an
   `Interaction` interface, so the same core can later power a VS Code extension and a desktop app.
 - `packages/cli` (`pushpilot`) – the terminal interface: prompts, colours and commands.
+- `packages/vscode` (`pushpilot-vscode`) – the VS Code extension: sidebar, status bar, commands and
+  approval dialogs. It is bundled with the core into a single file, so it ships with no dependencies.
 
 How it is built, the decision log and the roadmap are in [docs/NOTES.md](docs/NOTES.md).
 
