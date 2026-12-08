@@ -5,7 +5,7 @@ import type { Check } from '../types.ts';
 import * as git from '../git/queries.ts';
 import { hasCredentialsInUrl, parseGitHubUrl, redactUrl, stripCredentials } from '../git/helpers.ts';
 import { isRiskyFileName } from '../safety/secrets.ts';
-import { currentOs, findExeDir, windowsToolDirs } from '../platform/platform.ts';
+import { currentOs, findExeDir, policyVerdict, readExecutionPolicy, windowsToolDirs } from '../platform/platform.ts';
 
 export async function doctor(repo: CanCheck): Promise<Check[]> {
   const checks: Check[] = [];
@@ -52,6 +52,15 @@ export async function doctor(repo: CanCheck): Promise<Check[]> {
     else add({ status: 'warn', label: 'Not signed in to GitHub CLI', fix: 'tuggo setup  (or: gh auth login --web)' });
   } else {
     add({ status: 'warn', label: 'GitHub CLI (gh) not installed', detail: 'needed to create repos and sign in safely', fix: 'tuggo setup' });
+  }
+
+  // Windows PowerShell blocks npm's tuggo.ps1 launcher unless scripts are allowed.
+  const policy = await readExecutionPolicy(repo);
+  if (policy) {
+    const verdict = policyVerdict(policy);
+    if (verdict === 'ok') add({ status: 'ok', label: 'PowerShell can run the tuggo command', detail: policy.effective });
+    else if (verdict === 'locked') add({ status: 'info', label: 'PowerShell scripts are blocked by your organisation', detail: policy.effective, fix: 'In PowerShell, type tuggo.cmd instead of tuggo' });
+    else add({ status: 'warn', label: 'PowerShell blocks the tuggo command ("running scripts is disabled")', detail: policy.effective, fix: 'tuggo.cmd setup  (until then, type tuggo.cmd instead of tuggo)' });
   }
 
   // Current folder

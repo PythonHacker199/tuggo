@@ -116,6 +116,7 @@ Target users: students and first-time developers (like 1st-year club members) wh
 | 8 Dec 2026 | Desktop: Electron instead of Tauri + React | Rust is not installed and everything else is TypeScript. Electron runs the core directly in its main process, so no sidecar and no `tuggo rpc` are needed. Electron is a dev dependency only. |
 | 8 Dec 2026 | Desktop UI in plain TypeScript, no framework | Keeps zero runtime dependencies; every element is built from text nodes, so file names and commit messages can't inject markup. |
 | 8 Dec 2026 | Desktop window locked down | Sandbox, context isolation, no Node.js, strict CSP, network requests cancelled, navigation and pop-ups blocked, permissions denied. IPC only from our own page, with validated arguments and answers. |
+| 8 Dec 2026 | Fix "running scripts is disabled" from inside Tuggo | Windows PowerShell's default policy (Restricted) blocks npm's `tuggo.ps1`, so a fresh install fails before Tuggo runs. `doctor` now reports it; `setup` offers `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` as a high-risk step with a typed "yes", and explains `tuggo.cmd` when declined or locked by Group Policy. The check clears the Process scope inside its own child process so an inherited Bypass can't hide the real setting. Standalone binaries (no `.ps1` launcher) would remove the problem for good. |
 | 8 Dec 2026 | Desktop sign-in opens a console window via `cmd /c start`, behind an allow-list | An Electron app has no terminal. `start` is the reliable way to give `gh auth login --web` its own console; every word must match `[A-Za-z0-9@+=:,./_-]+`, so nothing can reach cmd as an operator. |
 | 7 Dec 2026 | `tuggo rpc` moved to its own step after phase 2 | The approval protocol over stdin/stdout deserves its own design and tests; the CLI commands didn't need to wait for it. |
 
@@ -161,6 +162,7 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - **The scanner can't catch everything** (custom secret formats, secrets in images). Say so honestly in the README.
 - **Installing Git needs admin rights** on some machines; winget may prompt. Linux installs need `sudo`, so we print the command instead of running it.
 - **PATH changes only apply to new terminals.** Always tell the user to reopen the terminal.
+- **Windows PowerShell blocks npm launchers by default** (`tuggo.ps1`, "running scripts is disabled"). The error comes from PowerShell before Tuggo starts, so Tuggo can only help once it runs: the README says to type `tuggo.cmd setup` first. PowerShell 7 (`pwsh`) keeps its own policy and defaults to RemoteSigned.
 - **Name:** "Tuggo" was free on npm and the VS Code Marketplace on 8 Dec 2026. Publish soon to keep it.
 
 ## 7. Ideas parking lot
@@ -183,3 +185,4 @@ Target users: students and first-time developers (like 1st-year club members) wh
   - Package: a private `.vsix` of 33 KB. Secret self-scan clean. Not committed yet.
 - **8 Dec 2026:** Renamed to **Tuggo** (was PushPilot): packages `@tuggo/core`, `tuggo`, `tuggo-vscode`; commands `tuggo.*`; env vars `TUGGO_*`; backups in `~/.tuggo/`. New tugboat logo (`assets/logo.svg`, `assets/icon.png`). GitHub repo renamed to `PythonHacker199/tuggo` (still private). Marketplace publishing prepared (publisher `tuggo`, preview, icon) – the account steps are in [PUBLISHING.md](PUBLISHING.md).
 - **8 Dec 2026:** v2 phase 4 started: the Electron desktop app (`packages/desktop`). 14 controller/protocol tests and a 17-check smoke test that clicks through the real window (security checks, overview, masked diff, create/switch branch through dialogs, declined delete, palette). Next: a Windows installer.
+- **8 Dec 2026:** PowerShell fix. A fresh Windows PowerShell refused to run `tuggo` (Restricted execution policy blocks npm's `tuggo.ps1`). `tuggo doctor` now warns about it and `tuggo setup` offers to allow scripts for the current user (RemoteSigned, typed "yes"), with `tuggo.cmd` as the fallback. 7 new tests.

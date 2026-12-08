@@ -59,6 +59,21 @@ npm link -w packages/cli    # makes `tuggo` available everywhere
 
 Or run it from source without building: `npm start -- <command>` (for example `npm start -- doctor`).
 
+### Windows PowerShell: "running scripts is disabled on this system"
+
+Windows PowerShell blocks all scripts until you allow them, and that includes the small
+`tuggo.ps1` launcher npm creates. So the very first `tuggo` can fail before Tuggo even starts.
+Type **`tuggo.cmd`** instead (it works in any terminal) and let setup fix it once:
+
+```powershell
+tuggo.cmd setup
+```
+
+Setup offers to set the PowerShell policy to `RemoteSigned` for **your user account only**
+(Microsoft's recommended setting for developers; no admin needed). It shows the exact command and
+waits for you to type "yes". If your organisation locks the policy, keep using `tuggo.cmd`.
+The Command Prompt, the VS Code extension and the desktop app are not affected.
+
 Tuggo has **zero runtime dependencies** – the installed tool uses only Node.js itself.
 TypeScript is needed only to build it.
 

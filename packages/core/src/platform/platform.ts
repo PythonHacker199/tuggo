@@ -139,6 +139,118 @@ export async function ensureOnWindowsPath(engine: Engine, dir: string): Promise<
   return 'skipped';
 }
 
+// ---------- PowerShell execution policy ----------
+//
+// npm installs three launchers for `tuggo`: tuggo, tuggo.cmd and tuggo.ps1.
+// PowerShell prefers tuggo.ps1, and Windows PowerShell blocks *every* script
+// by default ("Restricted"), so typing `tuggo` fails with "running scripts is
+// disabled on this system" before Tuggo even starts. tuggo.cmd always works.
+
+export interface PolicyReport {
+  /** Effective policy for a new PowerShell window (Process scope ignored). */
+  effective: string;
+  /** Scope -> policy, as Get-ExecutionPolicy -List shows it. */
+  scopes: Record<string, string>;
+}
+
+/** blocked: tuggo.ps1 cannot run, fixable by the user; locked: blocked by Group Policy. */
+export type PolicyVerdict = 'ok' | 'blocked' | 'locked';
+
+const BLOCKING = new Set(['restricted', 'allsigned', 'default']);
+const GROUP_POLICY_SCOPES = ['MachinePolicy', 'UserPolicy'];
+
+// The Process scope is cleared first (inside that one child process only) so a
+// Bypass inherited from whoever started Tuggo does not hide the real setting.
+const CLEAR_PROCESS_SCOPE = 'Set-ExecutionPolicy -Scope Process -ExecutionPolicy Undefined -Force -ErrorAction SilentlyContinue';
+const POLICY_REPORT_SCRIPT = [
+  CLEAR_PROCESS_SCOPE,
+  "Get-ExecutionPolicy -List | ForEach-Object { '{0}={1}' -f $_.Scope, $_.ExecutionPolicy }",
+  "'Effective=' + (Get-ExecutionPolicy)",
+].join('; ');
+
+export const POLICY_FIX_SCRIPT = 'Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force';
+export const POLICY_UNDO_SCRIPT = 'Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy Undefined';
+
+export function parsePolicyReport(stdout: string): PolicyReport | null {
+  const scopes: Record<string, string> = {};
+  let effective = '';
+  for (const line of stdout.split(/\r?\n/)) {
+    const m = /^\s*(\w+)=(\w+)\s*$/.exec(line);
+    if (!m) continue;
+    const [, key = '', value = ''] = m;
+    if (key === 'Effective') effective = value;
+    else scopes[key] = value;
+  }
+  return effective ? { effective, scopes } : null;
+}
+
+export function policyVerdict(report: PolicyReport): PolicyVerdict {
+  if (!BLOCKING.has(report.effective.toLowerCase())) return 'ok';
+  const enforcedByGroupPolicy = GROUP_POLICY_SCOPES.some((scope) => {
+    const value = report.scopes[scope];
+    return value != null && value.toLowerCase() !== 'undefined';
+  });
+  return enforcedByGroupPolicy ? 'locked' : 'blocked';
+}
+
+/** Windows PowerShell's execution policy, or null if it could not be read (or not Windows). */
+export async function readExecutionPolicy(r: CanCheck, os: Os = currentOs()): Promise<PolicyReport | null> {
+  if (os !== 'windows') return null;
+  const res = await r.check('powershell', [...PS, POLICY_REPORT_SCRIPT]);
+  return res.code === 0 ? parsePolicyReport(res.stdout) : null;
+}
+
+/**
+ * Offer to let PowerShell run npm launchers such as tuggo.ps1. Only the
+ * CurrentUser scope changes (no admin), and only after a typed confirmation.
+ */
+export async function ensurePowerShellCanRunTuggo(engine: Engine, os: Os = currentOs()): Promise<PolicyVerdict | null> {
+  const { ui } = engine;
+  const before = await readExecutionPolicy(engine, os);
+  if (!before) return null;
+  const verdict = policyVerdict(before);
+  if (verdict === 'ok') return 'ok';
+
+  ui.heading('Before we start: PowerShell');
+  if (verdict === 'locked') {
+    ui.warn(`Your organisation's policy stops PowerShell from running scripts (${before.effective}).`);
+    ui.say('Tuggo cannot change that. In PowerShell, type tuggo.cmd instead of tuggo – it works the same.');
+    return 'locked';
+  }
+
+  ui.warn(`PowerShell is blocking scripts on this computer (policy: ${before.effective}).`);
+  ui.say('That is why typing tuggo in PowerShell says "running scripts is disabled on this system".');
+  ui.say('Until this is fixed, tuggo.cmd works, and so does the Command Prompt.');
+  const result = await engine.runStep({
+    id: 'ps-policy',
+    title: 'Let PowerShell run the tuggo command (and other npm tools)',
+    why: [
+      'Sets the PowerShell policy to RemoteSigned for your user account only – the setting Microsoft',
+      'recommends for developers. Scripts on this computer can run; scripts downloaded from the',
+      'internet still need a trusted signature. No admin rights needed.',
+    ].join('\n'),
+    note: `To undo it later: ${POLICY_UNDO_SCRIPT}`,
+    risk: 'high',
+    confirmQuestion: 'This changes a Windows security setting for your user account.',
+    confirmWord: 'yes',
+    action: { kind: 'exec', cmd: 'powershell', args: [...PS, `${CLEAR_PROCESS_SCOPE}; ${POLICY_FIX_SCRIPT}`], output: 'capture' },
+  });
+  if (result.status === 'dry-run') return 'blocked';
+  if (result.status !== 'done') {
+    if (result.status === 'failed') ui.warn('Windows did not accept the change.');
+    ui.info('Keep typing tuggo.cmd in PowerShell for now, or use the Command Prompt.');
+    return 'blocked';
+  }
+
+  const after = await readExecutionPolicy(engine, os);
+  if (after && policyVerdict(after) === 'ok') {
+    ui.success('PowerShell can now run tuggo. Open a new PowerShell window and type: tuggo');
+    return 'ok';
+  }
+  ui.warn('The setting was saved, but something else still blocks scripts. Keep using tuggo.cmd.');
+  return after ? policyVerdict(after) : 'blocked';
+}
+
 // ---------- editors and IDEs ----------
 
 export interface EditorDef {

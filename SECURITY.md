@@ -12,7 +12,7 @@ Tuggo is a tool whose whole purpose is to keep beginners safe, so its own behavi
 | changes things without asking | **Never.** Every change prints the exact command first and waits for a yes. `--yes` skips the question for normal steps only; risky steps always need a typed confirmation. |
 | force-pushes or rewrites history | **Never.** |
 | prints secrets it finds | **Never in full** – findings are masked (e.g. `ghp_****`). |
-| edits system settings | Only your **user** PATH on Windows, after a typed "yes", with a backup in `~/.tuggo/`. |
+| edits system settings | Only two, both for your user account only and after a typed "yes": your **user** PATH on Windows (backed up to `~/.tuggo/` first), and, if PowerShell blocks the `tuggo` launcher, the PowerShell execution policy for **CurrentUser** set to `RemoteSigned` (undo: `Set-ExecutionPolicy -Scope CurrentUser Undefined`). Never machine-wide, never `Unrestricted` or `Bypass`, and never against a Group Policy. |
 | desktop window | **Sandboxed:** no Node.js, strict Content-Security-Policy, no network requests, no navigation or pop-ups, all permission requests denied. Every message from the window is checked before anything runs. |
 | needs admin rights | Only the Git/GitHub CLI installers may ask for them (that prompt comes from Windows/macOS, not Tuggo). |
 

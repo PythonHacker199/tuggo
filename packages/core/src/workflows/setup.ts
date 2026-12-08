@@ -6,7 +6,7 @@ import type { Option } from '../types.ts';
 import * as git from '../git/queries.ts';
 import { isValidEmail, noreplyEmail } from '../git/helpers.ts';
 import {
-  commandExists, currentOs, detectEditors, ensureOnWindowsPath, findExeDir, installPlan, IDE_TIPS, windowsToolDirs,
+  commandExists, currentOs, detectEditors, ensureOnWindowsPath, ensurePowerShellCanRunTuggo, findExeDir, installPlan, IDE_TIPS, windowsToolDirs,
 } from '../platform/platform.ts';
 import type { EditorDef, InstallPlan, Os, Tool } from '../platform/platform.ts';
 
@@ -23,6 +23,9 @@ export async function setup(engine: Engine): Promise<SetupResult> {
   ui.say('Tuggo setup');
   ui.note('Gets Git and GitHub ready on this computer. You will be asked before every change.');
   ui.note('Tuggo never asks for your GitHub password or token.');
+
+  // 0. PowerShell (Windows): only shown when it blocks the tuggo launcher.
+  await ensurePowerShellCanRunTuggo(engine, os);
 
   // 1. Git
   ui.heading('1. Git');
