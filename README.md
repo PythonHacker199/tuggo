@@ -112,13 +112,21 @@ disabled" (it offers the fix and asks first), and "gh / git is not recognized" a
 while VS Code is open (new terminals get the folders that are already in your saved PATH – no restart).
 `Tuggo: Set up Git and GitHub` and `Tuggo: Check my setup` work without a folder open.
 
-It is being published to the VS Code Marketplace as **Tuggo** (`tuggo.tuggo-vscode`, preview) – see
-[docs/PUBLISHING.md](docs/PUBLISHING.md). Until then, build and install it from this repository:
+**Install it from the VS Code Marketplace:** search for **Tuggo** in the Extensions view, or open
+[Tuggo on the Marketplace](https://marketplace.visualstudio.com/items?itemName=tuggo.tuggo-vscode) (`tuggo.tuggo-vscode`, preview), or run:
+
+```bash
+code --install-extension tuggo.tuggo-vscode
+```
+
+To try your own build instead:
 
 ```bash
 npm run package:vscode      # creates packages/vscode/dist/tuggo-vscode.vsix
 code --install-extension packages/vscode/dist/tuggo-vscode.vsix
 ```
+
+How releases are published: [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
 If `code` on your PATH belongs to another editor (Cursor, for example), use VS Code's own `bin/code` instead.
 

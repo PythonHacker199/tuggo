@@ -153,7 +153,7 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - [ ] Publish to npm (`npx tuggo`)
 - [ ] Standalone binaries for Windows/macOS/Linux (Node SEA) so beginners don't need Node
 - [x] VS Code extension that calls the same core
-- [ ] Publish it to the VS Code Marketplace (everything is prepared; see [PUBLISHING.md](PUBLISHING.md))
+- [x] Publish it to the VS Code Marketplace – live since 9 Dec 2026 as [`tuggo.tuggo-vscode`](https://marketplace.visualstudio.com/items?itemName=tuggo.tuggo-vscode) 0.4.1 (preview)
 
 **Phase 4: desktop app** – *on hold since 9 Dec 2026; focus is the CLI and the VS Code extension*
 - [x] Electron app: overview, changes + masked diff, history (list and graph), branches, Ctrl+K palette, activity log
@@ -176,7 +176,7 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - **Windows PowerShell blocks npm launchers by default** (`tuggo.ps1`, "running scripts is disabled"). The error comes from PowerShell before Tuggo starts, so Tuggo can only help once it runs: the README says to type `tuggo.cmd setup` first. PowerShell 7 (`pwsh`) keeps its own policy and defaults to RemoteSigned.
 - **Unsigned installers.** Windows SmartScreen and macOS Gatekeeper warn about unsigned apps, which scares beginners. Signing needs a paid certificate (Windows) and an Apple Developer account (macOS).
 - **Build-tool advisories.** `npm audit` reports advisories in `electron-builder`'s own dependencies (`tar`, `minimatch`, `glob`), used only at build time to unpack its own tools. Nothing from them ships in the app. Update `electron-builder` when a fixed release is out.
-- **Name:** "Tuggo" was free on npm and the VS Code Marketplace on 8 Dec 2026. Publish soon to keep it.
+- **Name:** "Tuggo" is taken by us on the VS Code Marketplace (published 9 Dec 2026). Still free on npm on 8 Dec 2026 – publish the CLI there soon to keep it.
 
 ### Competition (checked 9 Dec 2026)
 
@@ -216,3 +216,4 @@ Our edge: one safe path from "nothing installed" to "pushed", with every command
 - **8 Dec 2026:** PowerShell fix. A fresh Windows PowerShell refused to run `tuggo` (Restricted execution policy blocks npm's `tuggo.ps1`). `tuggo doctor` now warns about it and `tuggo setup` offers to allow scripts for the current user (RemoteSigned, typed "yes"), with `tuggo.cmd` as the fallback. 7 new tests.
 - **9 Dec 2026:** v2 phase 4, packaging. Windows installer (`npm run package:desktop` → `Tuggo-Setup-0.4.0-x64.exe`, per-user, unsigned), app icons for all three systems, the window now served from `tuggo://app/`, Electron fuses on, and `npm run test:package`, which checks the packaged app's contents and fuses and starts the real `Tuggo.exe` on a temp repo (23 checks). Sign-in on macOS/Linux opens Terminal or a Linux terminal. 5 new tests. Still open: a clean-machine try-out, code signing, and building on a Mac and a Linux PC.
 - **9 Dec 2026:** Terminal fixes and desktop on hold. The VS Code extension (0.4.1) now offers the PowerShell "running scripts is disabled" fix and gives new terminals PATH folders saved after VS Code started; setup/doctor/sign-in work without an open folder. `tuggo setup` re-reads the saved PATH before and after installing Git/GitHub CLI and confirms each is on PATH for every new terminal; doctor explains "installed, but this window is older". 3 new unit tests, 1 new extension test. The desktop app is on hold. Competitors reviewed (section 6).
+- **9 Dec 2026:** The VS Code extension is live on the Marketplace: `tuggo.tuggo-vscode` 0.4.1 (preview), uploaded through the Marketplace web page because Azure DevOps refused the personal Microsoft account (AADSTS50020). Checked: the public page loads and a clean `code --install-extension tuggo.tuggo-vscode` installs 0.4.1. PUBLISHING.md now has the browser-upload route.

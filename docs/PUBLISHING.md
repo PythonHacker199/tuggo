@@ -48,6 +48,19 @@ marked *Preview*). It is free and has no telemetry.
 3. The Marketplace verifies the upload (usually a few minutes). Then it is live at
    <https://marketplace.visualstudio.com/items?itemName=tuggo.tuggo-vscode>.
 
+## Without a token: upload in the browser
+
+This is how 0.4.1 was published (9 Dec 2026). Signing in to Azure DevOps with a personal
+(Outlook/Gmail) Microsoft account can fail with *AADSTS50020 … does not exist in tenant*; the
+Marketplace's own page doesn't need Azure DevOps at all.
+
+1. Build the package from the project root: `npm run check`, `npm run test:vscode`, then `npm run package:vscode`.
+2. In a private browser window, open <https://marketplace.visualstudio.com/manage/publishers/tuggo>
+   and sign in with the publisher's Microsoft account.
+3. First release: **+ New extension → Visual Studio Code**. Later releases: on the Tuggo row, **⋯ → Update**.
+4. Upload `packages/vscode/dist/tuggo-vscode.vsix`. Verification usually takes a few minutes.
+5. Check it: `npx vsce show tuggo.tuggo-vscode` (from `packages/vscode`) shows the new version.
+
 ## Notes
 
 - **The GitHub repository is private**, so the manifest has no `repository` field and the
