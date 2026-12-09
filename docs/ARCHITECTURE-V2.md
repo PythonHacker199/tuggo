@@ -315,7 +315,8 @@ Result: 51 tests pass (39 ported, 12 engine).
   - `protocol.ts` defines every message; `controller.ts` (no Electron) implements `Interaction` over it.
 - **Security:** sandboxed, context-isolated window with no Node.js; strict CSP; all network requests cancelled; navigation, pop-ups, webviews and permissions refused; IPC accepted only from our own page, with validated arguments and answers; the window can only diff files Git reports as changed.
 - **Tests:** 14 controller/protocol tests on a temp repo, and `npm run test:desktop`, which clicks through the real window (17 checks).
-- **Still open:** a Windows installer and a try-out on a clean machine; macOS/Linux console for sign-in; CI builds.
+- **Packaging (9 Dec 2026):** `electron-builder` makes a per-user NSIS installer for Windows (and `.dmg`/`.AppImage` configs for macOS/Linux). The packaged app has Electron's fuses set (no run-as-Node, no `NODE_OPTIONS`/`--inspect`, asar-only with integrity check) and serves its page from a private `tuggo://app/` scheme instead of `file://`. `npm run test:package` checks the result by starting the real executable. macOS/Linux sign-in opens Terminal or a Linux terminal.
+- **Still open:** a try-out on a clean machine; code signing; building and trying the `.dmg`/`.AppImage` on real Macs and Linux PCs; CI builds.
 
 ---
 

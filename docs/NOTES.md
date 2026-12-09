@@ -117,6 +117,11 @@ Target users: students and first-time developers (like 1st-year club members) wh
 | 8 Dec 2026 | Desktop UI in plain TypeScript, no framework | Keeps zero runtime dependencies; every element is built from text nodes, so file names and commit messages can't inject markup. |
 | 8 Dec 2026 | Desktop window locked down | Sandbox, context isolation, no Node.js, strict CSP, network requests cancelled, navigation and pop-ups blocked, permissions denied. IPC only from our own page, with validated arguments and answers. |
 | 8 Dec 2026 | Fix "running scripts is disabled" from inside Tuggo | Windows PowerShell's default policy (Restricted) blocks npm's `tuggo.ps1`, so a fresh install fails before Tuggo runs. `doctor` now reports it; `setup` offers `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` as a high-risk step with a typed "yes", and explains `tuggo.cmd` when declined or locked by Group Policy. The check clears the Process scope inside its own child process so an inherited Bypass can't hide the real setting. Standalone binaries (no `.ps1` launcher) would remove the problem for good. |
+| 9 Dec 2026 | Package the desktop app with `electron-builder` (NSIS, per-user, no admin) | The standard Electron packager; one config for Windows, macOS and Linux. Dev dependency only. It uses Electron's checksummed download (already cached by `npm install`), so the extra `default_app.asar` is cleaned out. No auto-update and no blockmap, so the app never phones home. |
+| 9 Dec 2026 | Serve the window from `tuggo://app/` instead of `file://` | Electron's security checklist: a `file://` page could read any file, the private scheme reaches only the renderer folder (path checks are unit-tested). It also lets the `GrantFileProtocolExtraPrivileges` fuse stay off – with it off, `file://` can't read inside `app.asar` at all. |
+| 9 Dec 2026 | Electron fuses on in the packaged app | `RunAsNode`, `NODE_OPTIONS` and `--inspect` off; only load from an integrity-checked `app.asar`; cookie encryption on. Stops another program from turning the signed-in app into a general-purpose Node.js. |
+| 9 Dec 2026 | Icons made by our own script (`scripts/icons.ts`) | Edge/Chrome draws the SVG once at 1024 px; resizing and the ICO/ICNS containers are ~200 lines of plain Node.js – no image library. |
+| 9 Dec 2026 | macOS/Linux sign-in opens a terminal, then asks "did it finish?" | `osascript … do script` and most Linux terminals return at once, so the app can't wait for the exit code. The core still checks the result itself (e.g. `gh auth status`). Same word allow-list as Windows. |
 | 8 Dec 2026 | Desktop sign-in opens a console window via `cmd /c start`, behind an allow-list | An Electron app has no terminal. `start` is the reliable way to give `gh auth login --web` its own console; every word must match `[A-Za-z0-9@+=:,./_-]+`, so nothing can reach cmd as an operator. |
 | 7 Dec 2026 | `tuggo rpc` moved to its own step after phase 2 | The approval protocol over stdin/stdout deserves its own design and tests; the CLI commands didn't need to wait for it. |
 
@@ -150,9 +155,12 @@ Target users: students and first-time developers (like 1st-year club members) wh
 **Phase 4: desktop app**
 - [x] Electron app: overview, changes + masked diff, history (list and graph), branches, Ctrl+K palette, activity log
 - [x] Approval, typed-confirmation, pick and input dialogs over a checked IPC protocol
-- [ ] Windows installer (`@electron/packager` or `electron-builder`) and a try-out on a clean machine
-- [ ] macOS/Linux: open sign-in and installers in Terminal (today the app tells you the command)
-- [ ] App icon in `.ico`/`.icns` formats
+- [x] Windows installer (`electron-builder`, NSIS, per-user) with hardened Electron fuses and `npm run test:package`
+- [ ] Try the installer on a clean machine (Windows Sandbox or a second PC) – needs a person
+- [ ] Code-sign the installer (needs a certificate) so SmartScreen stops warning
+- [x] macOS/Linux: open sign-in and installers in Terminal / a Linux terminal
+- [ ] Build and try the `.dmg` and `.AppImage` on a Mac and a Linux PC
+- [x] App icon in `.ico`/`.icns`/PNG formats (`npm run icons -w tuggo-desktop`)
 - [ ] Hindi/Hinglish messages option
 - [ ] SSH key setup as an alternative to HTTPS
 
@@ -163,6 +171,8 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - **Installing Git needs admin rights** on some machines; winget may prompt. Linux installs need `sudo`, so we print the command instead of running it.
 - **PATH changes only apply to new terminals.** Always tell the user to reopen the terminal.
 - **Windows PowerShell blocks npm launchers by default** (`tuggo.ps1`, "running scripts is disabled"). The error comes from PowerShell before Tuggo starts, so Tuggo can only help once it runs: the README says to type `tuggo.cmd setup` first. PowerShell 7 (`pwsh`) keeps its own policy and defaults to RemoteSigned.
+- **Unsigned installers.** Windows SmartScreen and macOS Gatekeeper warn about unsigned apps, which scares beginners. Signing needs a paid certificate (Windows) and an Apple Developer account (macOS).
+- **Build-tool advisories.** `npm audit` reports advisories in `electron-builder`'s own dependencies (`tar`, `minimatch`, `glob`), used only at build time to unpack its own tools. Nothing from them ships in the app. Update `electron-builder` when a fixed release is out.
 - **Name:** "Tuggo" was free on npm and the VS Code Marketplace on 8 Dec 2026. Publish soon to keep it.
 
 ## 7. Ideas parking lot
@@ -186,3 +196,4 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - **8 Dec 2026:** Renamed to **Tuggo** (was PushPilot): packages `@tuggo/core`, `tuggo`, `tuggo-vscode`; commands `tuggo.*`; env vars `TUGGO_*`; backups in `~/.tuggo/`. New tugboat logo (`assets/logo.svg`, `assets/icon.png`). GitHub repo renamed to `PythonHacker199/tuggo` (still private). Marketplace publishing prepared (publisher `tuggo`, preview, icon) – the account steps are in [PUBLISHING.md](PUBLISHING.md).
 - **8 Dec 2026:** v2 phase 4 started: the Electron desktop app (`packages/desktop`). 14 controller/protocol tests and a 17-check smoke test that clicks through the real window (security checks, overview, masked diff, create/switch branch through dialogs, declined delete, palette). Next: a Windows installer.
 - **8 Dec 2026:** PowerShell fix. A fresh Windows PowerShell refused to run `tuggo` (Restricted execution policy blocks npm's `tuggo.ps1`). `tuggo doctor` now warns about it and `tuggo setup` offers to allow scripts for the current user (RemoteSigned, typed "yes"), with `tuggo.cmd` as the fallback. 7 new tests.
+- **9 Dec 2026:** v2 phase 4, packaging. Windows installer (`npm run package:desktop` → `Tuggo-Setup-0.4.0-x64.exe`, per-user, unsigned), app icons for all three systems, the window now served from `tuggo://app/`, Electron fuses on, and `npm run test:package`, which checks the packaged app's contents and fuses and starts the real `Tuggo.exe` on a temp repo (23 checks). Sign-in on macOS/Linux opens Terminal or a Linux terminal. 5 new tests. Still open: a clean-machine try-out, code signing, and building on a Mac and a Linux PC.

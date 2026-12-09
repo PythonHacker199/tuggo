@@ -22,7 +22,9 @@
     "package:vscode": "npm run package -w tuggo-vscode",
     "check": "npm run typecheck && npm test",
     "desktop": "npm start -w tuggo-desktop",
-    "test:desktop": "npm run smoke -w tuggo-desktop"
+    "test:desktop": "npm run smoke -w tuggo-desktop",
+    "package:desktop": "npm run dist -w tuggo-desktop",
+    "test:package": "npm run check:package -w tuggo-desktop"
   },
   "keywords": [
     "git",

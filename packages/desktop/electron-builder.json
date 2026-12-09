@@ -1,0 +1,60 @@
+{
+  "$schema": "../../node_modules/app-builder-lib/scheme.json",
+  "appId": "dev.tuggo.desktop",
+  "productName": "Tuggo",
+  "copyright": "Copyright © 2026 Tuggo contributors",
+  "electronVersion": "45.6.1",
+  "directories": {
+    "output": "release",
+    "buildResources": "build"
+  },
+  "files": [
+    "package.json",
+    "dist/**/*",
+    "!dist/**/*.map",
+    "!dist/smoke.mjs"
+  ],
+  "asar": true,
+  "npmRebuild": false,
+  "nodeGypRebuild": false,
+  "electronFuses": {
+    "runAsNode": false,
+    "enableCookieEncryption": true,
+    "enableNodeOptionsEnvironmentVariable": false,
+    "enableNodeCliInspectArguments": false,
+    "enableEmbeddedAsarIntegrityValidation": true,
+    "onlyLoadAppFromAsar": true,
+    "grantFileProtocolExtraPrivileges": false
+  },
+  "win": {
+    "target": [{ "target": "nsis", "arch": ["x64"] }],
+    "icon": "build/icon.ico",
+    "artifactName": "Tuggo-Setup-${version}-${arch}.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "differentialPackage": false,
+    "perMachine": false,
+    "allowElevation": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Tuggo",
+    "runAfterFinish": true,
+    "deleteAppDataOnUninstall": false,
+    "installerIcon": "build/icon.ico",
+    "uninstallerIcon": "build/icon.ico"
+  },
+  "mac": {
+    "target": ["dmg"],
+    "icon": "build/icon.icns",
+    "category": "public.app-category.developer-tools",
+    "hardenedRuntime": true
+  },
+  "linux": {
+    "target": ["AppImage"],
+    "icon": "build/icons",
+    "category": "Development",
+    "synopsis": "Save, sync and push to GitHub safely"
+  }
+}

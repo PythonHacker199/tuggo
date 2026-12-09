@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { createController, createDesktopInteraction, stepView } from '../src/controller.ts';
 import { ACTIONS, isActionId, isValidAnswer, nextActionId } from '../src/protocol.ts';
 import type { Answer, LogLine, Prompt } from '../src/protocol.ts';
-import { consoleCommandLine } from '../src/terminal.ts';
+import { consoleCommandLine, terminalLaunch } from '../src/terminal.ts';
 
 let base: string;
 let repo: string;
@@ -220,4 +220,24 @@ test('interaction: typed confirmation needs the exact word and shows the step', 
   const p = prompts[0];
   assert.equal(p?.kind, 'confirmTyped');
   if (p?.kind === 'confirmTyped') assert.equal(p.step?.command, 'git branch -D -- feature-x');
+});
+
+test('terminalLaunch opens macOS Terminal and the first Linux terminal found, plain words only', () => {
+  const words = ['gh', 'auth', 'login', '--hostname', 'github.com', '--web'];
+  const mac = terminalLaunch('darwin', 'gh', words.slice(1), () => false);
+  assert.ok(mac);
+  assert.equal(mac.cmd, '/usr/bin/osascript');
+  assert.ok(mac.args.includes(`do script "${words.join(' ')}"`));
+
+  const onlyXterm = terminalLaunch('linux', 'gh', words.slice(1), (p) => p === 'xterm');
+  assert.deepEqual(onlyXterm, { cmd: 'xterm', args: ['-e', ...words], name: 'xterm' });
+  const gnome = terminalLaunch('linux', 'gh', words.slice(1), (p) => p === 'xterm' || p === 'gnome-terminal');
+  assert.deepEqual(gnome?.args, ['--', ...words]);
+
+  assert.equal(terminalLaunch('linux', 'gh', ['auth'], () => false), null, 'no terminal installed');
+  assert.equal(terminalLaunch('win32', 'gh', ['auth'], () => true), null, 'Windows uses consoleCommandLine');
+  for (const bad of ['a b', 'x"; do shell script "rm', "it's", 'a\b', '$(x)', 'a;b', '']) {
+    assert.equal(terminalLaunch('darwin', 'gh', [bad], () => true), null, bad);
+    assert.equal(terminalLaunch('linux', 'gh', [bad], () => true), null, bad);
+  }
 });

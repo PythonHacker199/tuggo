@@ -12,3 +12,48 @@ export function consoleCommandLine(cmd: string, args: readonly string[]): string
   if (!words.every((w) => SAFE_WORD.test(w))) return null;
   return `/d /c start "Tuggo" /wait ${words.join(' ')}`;
 }
+
+// macOS and Linux: open the step in a terminal window. These launchers return
+// before the step finishes, so the app asks the user when they are done and
+// then checks the result itself (e.g. `gh auth status` after sign-in).
+// The same allow-list applies: on macOS the words become an AppleScript
+// string, and some Linux terminals join their arguments into one command.
+
+export interface TerminalLaunch {
+  cmd: string;
+  args: string[];
+  /** Name to show the user, e.g. "Terminal" or "konsole". */
+  name: string;
+}
+
+/** Linux terminals in order of preference, and how each is told to run a program. */
+export const LINUX_TERMINALS: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['gnome-terminal', ['--']],
+  ['konsole', ['-e']],
+  ['xfce4-terminal', ['-x']],
+  ['kitty', []],
+  ['alacritty', ['-e']],
+  ['xterm', ['-e']],
+  ['x-terminal-emulator', ['-e']],
+];
+
+/**
+ * How to open `cmd args…` in a terminal window on macOS or Linux, or null
+ * (unsafe word, Windows, or no known terminal). `has` says whether a program is on PATH.
+ */
+export function terminalLaunch(platform: string, cmd: string, args: readonly string[], has: (program: string) => boolean): TerminalLaunch | null {
+  const words = [cmd, ...args];
+  if (!words.every((w) => SAFE_WORD.test(w))) return null;
+  if (platform === 'darwin') {
+    return {
+      cmd: '/usr/bin/osascript',
+      args: ['-e', 'tell application "Terminal"', '-e', 'activate', '-e', `do script "${words.join(' ')}"`, '-e', 'end tell'],
+      name: 'Terminal',
+    };
+  }
+  if (platform === 'win32') return null;
+  const found = LINUX_TERMINALS.find(([program]) => has(program));
+  if (!found) return null;
+  const [program, prefix] = found;
+  return { cmd: program, args: [...prefix, ...words], name: program };
+}

@@ -8,23 +8,23 @@
 //   or ask for permissions (camera, notifications…). Strict CSP in the page.
 // - Workflows still ask before every change, exactly like the CLI.
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, shell } from 'electron';
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import type { FSWatcher } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { delimiter, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assetPath, contentType, INDEX_URL, ORIGIN, SCHEME } from './assets.ts';
 import { createController } from './controller.ts';
 import type { Controller } from './controller.ts';
 import { CH, isActionId, isValidAnswer } from './protocol.ts';
 import type { Answer, LogLine, Prompt, Snapshot } from './protocol.ts';
-import { consoleCommandLine } from './terminal.ts';
+import { consoleCommandLine, terminalLaunch } from './terminal.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const RENDERER = join(here, 'renderer');
-const INDEX_URL = pathToFileURL(join(RENDERER, 'index.html')).href;
-const RENDERER_URL = pathToFileURL(RENDERER).href + '/';
 const REFRESH_DELAY_MS = 600;
 
 export interface StartOptions {
@@ -76,9 +76,9 @@ function lockDownSession(): void {
   const ses = session.defaultSession;
   ses.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   ses.setPermissionCheckHandler(() => false);
-  // Only our own files. No network, ever: Git and gh do the talking, after approval.
+  // Only our own files (tuggo://app/). No file:// and no network, ever: Git and gh do the talking, after approval.
   ses.webRequest.onBeforeRequest((details, callback) => {
-    const ok = details.url.startsWith(RENDERER_URL) || details.url.startsWith('devtools://');
+    const ok = details.url.startsWith(`${ORIGIN}/`) || details.url.startsWith('devtools://');
     callback({ cancel: !ok });
   });
 }
@@ -91,6 +91,31 @@ function applicationMenu(): void {
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
 }
 
+function onPath(program: string): boolean {
+  return (process.env['PATH'] ?? '').split(delimiter).some((dir) => dir !== '' && existsSync(join(dir, program)));
+}
+
+/** Apps started from Finder get a minimal PATH; add Homebrew's folders so git and gh are found. */
+function addMacToolDirs(): void {
+  if (process.platform !== 'darwin') return;
+  const parts = (process.env['PATH'] ?? '').split(delimiter).filter(Boolean);
+  for (const dir of ['/opt/homebrew/bin', '/usr/local/bin']) if (!parts.includes(dir) && existsSync(dir)) parts.push(dir);
+  process.env['PATH'] = parts.join(delimiter);
+}
+
+/** Serves tuggo://app/… from the renderer folder (inside app.asar when packaged). */
+async function serveAsset(request: Request): Promise<Response> {
+  const file = request.method === 'GET' ? assetPath(RENDERER, request.url) : null;
+  if (!file) return new Response('Not found', { status: 404 });
+  try {
+    return new Response(await readFile(file), {
+      headers: { 'content-type': contentType(file), 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' },
+    });
+  } catch {
+    return new Response('Not found', { status: 404 });
+  }
+}
+
 let started = false;
 
 export async function startApp(options: StartOptions = {}): Promise<App> {
@@ -98,6 +123,9 @@ export async function startApp(options: StartOptions = {}): Promise<App> {
   started = true;
 
   app.enableSandbox();
+  addMacToolDirs();
+  // Must happen before the app is ready. Standard + secure: 'self' in the CSP means tuggo://app.
+  protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true } }]);
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (e) => e.preventDefault());
     contents.on('will-navigate', (e) => e.preventDefault());
@@ -105,6 +133,7 @@ export async function startApp(options: StartOptions = {}): Promise<App> {
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
   });
   await app.whenReady();
+  protocol.handle(SCHEME, serveAsset);
   lockDownSession();
   applicationMenu();
 
@@ -155,18 +184,56 @@ export async function startApp(options: StartOptions = {}): Promise<App> {
     pending.clear();
   });
 
-  const runInteractive = (cmd: string, args: readonly string[], cwd: string): Promise<number | null> =>
-    new Promise((resolve) => {
-      const line = process.platform === 'win32' ? consoleCommandLine(cmd, args) : null;
+  /** Programs that need their own console: GitHub sign-in and installers. */
+  const runInteractive = async (cmd: string, args: readonly string[], cwd: string): Promise<number | null> => {
+    const words = [cmd, ...args].join(' ');
+    if (process.platform === 'win32') {
+      const line = consoleCommandLine(cmd, args);
       if (!line) {
-        emit({ kind: 'warn', text: `Run this in a terminal, then come back: ${[cmd, ...args].join(' ')}` });
-        return resolve(null);
+        emit({ kind: 'warn', text: `Run this in a terminal, then come back: ${words}` });
+        return null;
       }
       emit({ kind: 'info', text: 'Opened a console window for this step – follow the instructions there.' });
-      const child = spawn(process.env.ComSpec ?? 'cmd.exe', [line], { cwd, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true, shell: false });
-      child.on('error', () => resolve(null));
-      child.on('exit', (code) => resolve(code));
+      return new Promise((resolve) => {
+        const child = spawn(process.env.ComSpec ?? 'cmd.exe', [line], { cwd, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true, shell: false });
+        child.on('error', () => resolve(null));
+        child.on('exit', (code) => resolve(code));
+      });
+    }
+
+    // macOS / Linux: the terminal opens and returns at once, so ask when the step is done.
+    const launch = terminalLaunch(process.platform, cmd, args, onPath);
+    const opened = launch
+      ? await new Promise<boolean>((resolve) => {
+          const child = spawn(launch.cmd, launch.args, { cwd, stdio: 'ignore', detached: true, shell: false });
+          // A launcher that fails exits quickly with an error; one still running after 3 s (xterm) has opened.
+          const timer = setTimeout(() => {
+            child.unref();
+            resolve(true);
+          }, 3000);
+          child.once('error', () => {
+            clearTimeout(timer);
+            resolve(false);
+          });
+          child.once('exit', (code) => {
+            clearTimeout(timer);
+            resolve(code === 0);
+          });
+        })
+      : false;
+    if (!launch || !opened) {
+      emit({ kind: 'warn', text: `Could not open a terminal. Run this in a terminal, then come back: ${words}` });
+      return null;
+    }
+    emit({ kind: 'info', text: `Opened ${launch.name} for this step – follow the instructions there.` });
+    const answer = await ask({
+      kind: 'confirm',
+      question: `Finish the step in the ${launch.name} window (${words}). Did it finish without errors?`,
+      defaultYes: true,
     });
+    if (answer.kind !== 'yes') return null;
+    return answer.yes ? 0 : 1;
+  };
 
   const controller = createController({ ask, emit, runInteractive });
 

@@ -128,12 +128,21 @@ A window for people who don't use VS Code, on the same engine:
 Every change still opens a **"Run this?"** dialog with the exact command; hard-to-undo steps need a typed word.
 
 ```bash
-npm run desktop     # build and start it (Electron)
+npm run desktop          # build and start it (Electron)
+npm run package:desktop  # make the Windows installer: packages/desktop/release/Tuggo-Setup-<version>-x64.exe
+npm run test:package     # check the packaged app (contents, security fuses, starts and shows a repo)
 ```
 
-The window is locked down: it has no Node.js, can't load anything from the internet, and can only ask
-the app for a fixed list of actions. GitHub sign-in opens the official GitHub CLI in its own console window.
-There is no installer yet – that is the next step of phase 4.
+The installer is per-user: no admin rights, you can pick the folder, and it adds Start menu and desktop
+shortcuts. Uninstall it from *Settings → Apps*; your settings are kept. The installer is **not code-signed
+yet**, so Windows SmartScreen says "Windows protected your PC" – choose *More info → Run anyway*.
+On macOS and Linux, `npm run dist -w tuggo-desktop` makes a `.dmg` / `.AppImage` (build each on its own
+system; also unsigned).
+
+The window is locked down: it has no Node.js, can't load anything from the internet or from your disk
+(its page comes from a private `tuggo://app/` address), and can only ask the app for a fixed list of
+actions. The packaged app also turns off Electron's debugging and "run as Node" switches. GitHub sign-in
+opens the official GitHub CLI in its own console window (Windows) or Terminal (macOS/Linux).
 
 ## Safety promises
 
@@ -161,6 +170,7 @@ npm run typecheck   # strict TypeScript check of all packages and tests
 npm run build       # compile to packages/*/dist
 npm run test:vscode # extension tests inside your installed VS Code (throwaway profile, no download)
 npm run test:desktop # the desktop app driven through its real window (throwaway repo and profile)
+npm run test:package # the packaged desktop app (run npm run package:desktop first)
 ```
 
 The code is split into four packages:
