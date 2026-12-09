@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" width="112" alt="Tuggo logo: a tugboat whose smoke is an upward arrow"></p>
+<p align="center"><img src="assets/logo.svg" width="112" alt="Tuggo logo: a tugboat on a wave"></p>
 
 # Tuggo
 
