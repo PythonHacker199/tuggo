@@ -1,4 +1,4 @@
-/* Tuggo desktop – colours follow the logo: harbour blue and tug orange. */
+/* Tuggo desktop – accents follow the logo: Deep Navy #0B2545 and Harbour Teal #13A89E. Orange stays as the "needs attention" colour. */
 :root {
   color-scheme: dark;
   --bg: #0f1720;
@@ -7,8 +7,8 @@
   --line: #263649;
   --text: #e6edf3;
   --muted: #8ea3b8;
-  --accent: #22b8e6;
-  --accent-strong: #0b4f75;
+  --accent: #13a89e;
+  --accent-strong: #0b2545;
   --orange: #f97316;
   --green: #3fb950;
   --red: #f85149;
@@ -26,7 +26,7 @@
     --line: #d5dee7;
     --text: #1b2733;
     --muted: #5b6b7b;
-    --accent: #0b7bb0;
+    --accent: #0e7c74;
     --green: #1a7f37;
     --red: #cf222e;
     --yellow: #9a6700;
@@ -214,7 +214,7 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-
 .step-box p { margin: 8px 0 0; }
 .risk { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
 .risk.low { background: var(--panel-2); color: var(--muted); }
-.risk.medium { background: rgba(34, 184, 230, 0.15); color: var(--accent); }
+.risk.medium { background: rgba(19, 168, 158, 0.15); color: var(--accent); }
 .risk.high { background: rgba(248, 81, 73, 0.15); color: var(--red); }
 .command { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
 .command code { display: block; padding: 8px 10px; border-radius: 6px; background: var(--panel-2); color: var(--orange); overflow-wrap: anywhere; }

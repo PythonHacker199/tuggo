@@ -2,7 +2,7 @@
   "name": "tuggo-vscode",
   "displayName": "Tuggo",
   "description": "Save, sync and push to GitHub safely: asks before every change, explains each step, and blocks secret leaks.",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "publisher": "tuggo",
   "private": true,
   "license": "MIT",
@@ -10,7 +10,7 @@
   "preview": true,
   "pricing": "Free",
   "galleryBanner": {
-    "color": "#0B4F75",
+    "color": "#0B2545",
     "theme": "dark"
   },
   "type": "module",
