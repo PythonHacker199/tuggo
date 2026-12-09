@@ -2,7 +2,7 @@
   "name": "tuggo-vscode",
   "displayName": "Tuggo",
   "description": "Save, sync and push to GitHub safely: asks before every change, explains each step, and blocks secret leaks.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "tuggo",
   "private": true,
   "license": "MIT",
@@ -30,7 +30,8 @@
   ],
   "main": "./dist/extension.cjs",
   "activationEvents": [
-    "workspaceContains:.git"
+    "workspaceContains:.git",
+    "onStartupFinished"
   ],
   "contributes": {
     "viewsContainers": {
@@ -160,6 +161,11 @@
       {
         "command": "tuggo.doctor",
         "title": "Check my setup (doctor)",
+        "category": "Tuggo"
+      },
+      {
+        "command": "tuggo.fixPowerShell",
+        "title": "Fix \"running scripts is disabled\" in PowerShell",
         "category": "Tuggo"
       },
       {
@@ -299,6 +305,21 @@
           "group": "9_delete"
         }
       ]
+    },
+    "configuration": {
+      "title": "Tuggo",
+      "properties": {
+        "tuggo.terminal.refreshPath": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Windows: when Git, GitHub CLI or another program is installed while VS Code is open, let **new terminals** find it without restarting VS Code. Tuggo only adds folders that are already in your saved PATH – it does not change any system setting for this."
+        },
+        "tuggo.terminal.checkPowerShell": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Windows: warn when PowerShell blocks scripts (the *running scripts is disabled* error when you type `tuggo` or `npm` in the terminal) and offer to fix it for your user account – only after you confirm."
+        }
+      }
     }
   },
   "scripts": {

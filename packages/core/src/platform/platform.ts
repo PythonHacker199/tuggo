@@ -91,6 +91,42 @@ export async function readWindowsPath(r: CanCheck, scope: 'User' | 'Machine' = '
   return res.code === 0 ? res.stdout.replace(/\r?\n$/, '') : null;
 }
 
+/**
+ * Folders in the saved PATH values (Machine and User, from the registry) that
+ * `current` (this program's PATH) lacks – typically tools installed after this
+ * terminal or VS Code was started. Unexpanded `%VAR%` entries are skipped.
+ */
+export function missingPathEntries(saved: readonly string[], current: string | undefined, os: Os = currentOs()): string[] {
+  const out: string[] = [];
+  for (const value of saved) {
+    for (const raw of value.split(pathSep(os))) {
+      const dir = raw.trim();
+      if (!dir || dir.includes('%')) continue;
+      if (pathContains(current, dir, os) || out.some((d) => normalizeDir(d, os) === normalizeDir(dir, os))) continue;
+      out.push(dir);
+    }
+  }
+  return out;
+}
+
+/** Windows: the existing folders saved in PATH that this program can't see yet. Read-only. */
+export async function stalePathEntries(r: CanCheck, os: Os = currentOs()): Promise<string[]> {
+  if (os !== 'windows') return [];
+  const machine = (await readWindowsPath(r, 'Machine')) ?? '';
+  const user = (await readWindowsPath(r, 'User')) ?? '';
+  return missingPathEntries([machine, user], process.env['PATH'], os).filter((dir) => existsSync(dir));
+}
+
+/**
+ * Windows: let this program see folders that installers added to PATH after it
+ * started (what reopening the terminal would do). Changes only this process.
+ */
+export async function refreshProcessPath(r: CanCheck, os: Os = currentOs()): Promise<string[]> {
+  const added = await stalePathEntries(r, os);
+  for (const dir of added) process.env['PATH'] = appendToPath(process.env['PATH'], dir, os);
+  return added;
+}
+
 export function backupFilePath(now: Date = new Date()): string {
   return join(homedir(), '.tuggo', `path-backup-${now.toISOString().replace(/[:.]/g, '-')}.txt`);
 }

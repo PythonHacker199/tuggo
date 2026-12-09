@@ -23,3 +23,16 @@ Things that are hard to undo (deleting a branch with unsaved work, joining unrel
 - No telemetry. Tuggo only talks to the network through `git` and `gh`, after you approve the step.
 
 Every step is logged in the **Tuggo** output panel ("Tuggo: Show log").
+
+### Terminal problems it fixes (Windows)
+
+- **"running scripts is disabled on this system"** when you type `tuggo` or `npm` in a PowerShell
+  terminal: Tuggo notices and offers to allow scripts for your user account (RemoteSigned). It shows
+  the exact command and waits for you to type "yes". Also in the palette: *Tuggo: Fix "running scripts
+  is disabled" in PowerShell*.
+- **"gh / git is not recognized"** after installing Git or GitHub CLI while VS Code was open: new
+  terminals get the missing folders automatically – only folders already in your saved PATH, exactly
+  what restarting VS Code would do. Nothing on your system changes for this.
+
+Both can be turned off in Settings (`tuggo.terminal.checkPowerShell`, `tuggo.terminal.refreshPath`).
+

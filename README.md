@@ -107,6 +107,11 @@ The same engine also runs inside VS Code:
 
 GitHub sign-in uses the same official GitHub CLI, in a VS Code terminal, so the extension never sees a token either.
 
+On Windows it also fixes the two terminal errors beginners hit most: PowerShell's "running scripts is
+disabled" (it offers the fix and asks first), and "gh / git is not recognized" after installing them
+while VS Code is open (new terminals get the folders that are already in your saved PATH – no restart).
+`Tuggo: Set up Git and GitHub` and `Tuggo: Check my setup` work without a folder open.
+
 It is being published to the VS Code Marketplace as **Tuggo** (`tuggo.tuggo-vscode`, preview) – see
 [docs/PUBLISHING.md](docs/PUBLISHING.md). Until then, build and install it from this repository:
 

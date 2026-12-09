@@ -117,6 +117,9 @@ Target users: students and first-time developers (like 1st-year club members) wh
 | 8 Dec 2026 | Desktop UI in plain TypeScript, no framework | Keeps zero runtime dependencies; every element is built from text nodes, so file names and commit messages can't inject markup. |
 | 8 Dec 2026 | Desktop window locked down | Sandbox, context isolation, no Node.js, strict CSP, network requests cancelled, navigation and pop-ups blocked, permissions denied. IPC only from our own page, with validated arguments and answers. |
 | 8 Dec 2026 | Fix "running scripts is disabled" from inside Tuggo | Windows PowerShell's default policy (Restricted) blocks npm's `tuggo.ps1`, so a fresh install fails before Tuggo runs. `doctor` now reports it; `setup` offers `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` as a high-risk step with a typed "yes", and explains `tuggo.cmd` when declined or locked by Group Policy. The check clears the Process scope inside its own child process so an inherited Bypass can't hide the real setting. Standalone binaries (no `.ps1` launcher) would remove the problem for good. |
+| 9 Dec 2026 | Desktop app on hold | Beginners reach Tuggo through the terminal and VS Code first; make those flawless before shipping a third interface. The installer work stays in the repo. |
+| 9 Dec 2026 | Setup and the extension re-read the saved PATH | Installers (winget, Git, GitHub CLI) save their folder in the Machine/User PATH, but programs already running keep the old PATH – the classic "gh is not recognized" right after installing. Setup now uses those folders at once (and never re-installs what is there), doctor says "close and reopen this window" instead of "not installed", and the VS Code extension gives new terminals the missing folders (environment variable collection, not persistent). Only folders already in the saved PATH are used, so it is exactly what a restart would do. |
+| 9 Dec 2026 | The VS Code extension checks PowerShell's execution policy | Most VS Code users on Windows type in a PowerShell terminal, where npm's `.ps1` launchers (tuggo, npm itself) are blocked by default. The extension now offers the same approved fix as `tuggo setup`; activates on start-up so it works in every folder. |
 | 9 Dec 2026 | Package the desktop app with `electron-builder` (NSIS, per-user, no admin) | The standard Electron packager; one config for Windows, macOS and Linux. Dev dependency only. It uses Electron's checksummed download (already cached by `npm install`), so the extra `default_app.asar` is cleaned out. No auto-update and no blockmap, so the app never phones home. |
 | 9 Dec 2026 | Serve the window from `tuggo://app/` instead of `file://` | Electron's security checklist: a `file://` page could read any file, the private scheme reaches only the renderer folder (path checks are unit-tested). It also lets the `GrantFileProtocolExtraPrivileges` fuse stay off – with it off, `file://` can't read inside `app.asar` at all. |
 | 9 Dec 2026 | Electron fuses on in the packaged app | `RunAsNode`, `NODE_OPTIONS` and `--inspect` off; only load from an integrity-checked `app.asar`; cookie encryption on. Stops another program from turning the signed-in app into a general-purpose Node.js. |
@@ -152,7 +155,7 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - [x] VS Code extension that calls the same core
 - [ ] Publish it to the VS Code Marketplace (everything is prepared; see [PUBLISHING.md](PUBLISHING.md))
 
-**Phase 4: desktop app**
+**Phase 4: desktop app** – *on hold since 9 Dec 2026; focus is the CLI and the VS Code extension*
 - [x] Electron app: overview, changes + masked diff, history (list and graph), branches, Ctrl+K palette, activity log
 - [x] Approval, typed-confirmation, pick and input dialogs over a checked IPC protocol
 - [x] Windows installer (`electron-builder`, NSIS, per-user) with hardened Electron fuses and `npm run test:package`
@@ -174,6 +177,21 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - **Unsigned installers.** Windows SmartScreen and macOS Gatekeeper warn about unsigned apps, which scares beginners. Signing needs a paid certificate (Windows) and an Apple Developer account (macOS).
 - **Build-tool advisories.** `npm audit` reports advisories in `electron-builder`'s own dependencies (`tar`, `minimatch`, `glob`), used only at build time to unpack its own tools. Nothing from them ships in the app. Update `electron-builder` when a fixed release is out.
 - **Name:** "Tuggo" was free on npm and the VS Code Marketplace on 8 Dec 2026. Publish soon to keep it.
+
+### Competition (checked 9 Dec 2026)
+
+No single tool combines what Tuggo does (installs Git and GitHub CLI and fixes PATH and PowerShell, explains and asks before every command, scans for secrets before commit, never force-pushes, private by default, CLI + VS Code + desktop). The closest pieces:
+
+| Tool | What it does | Gap compared with Tuggo |
+|---|---|---|
+| GitHub Desktop | Free GUI, the usual beginner pick; installs its own Git | No secret scan before commit, no GitHub CLI or terminal/PATH fixes, hides the commands instead of teaching them |
+| GitKraken, Sourcetree, Fork, Sublime Merge | Visual Git clients | Built for people who already know Git; some are paid |
+| GitLens (VS Code) | Rich history and blame inside VS Code | Visualises history; does not set up, explain or guard pushes |
+| ggshield, Gitleaks, Betterleaks, Sonar Secrets CLI | Secret scanners as pre-commit/pre-push hooks | Scanning only; you set up the hooks yourself |
+| GitHub push protection | Blocks known secret formats on github.com | Only after the push reaches GitHub, only high-confidence formats |
+| Small projects (pushguard, Gitsy, GitPilot) | Pre-push checks or AI explanations | Early or tiny; GitPilot needs an AI API key |
+
+Our edge: one safe path from "nothing installed" to "pushed", with every command shown and approved, in three interfaces on one tested core. Risk: GitHub Desktop is free, well known and good enough for many beginners – Tuggo must stay simpler for the terminal/VS Code crowd.
 
 ## 7. Ideas parking lot
 
@@ -197,3 +215,4 @@ Target users: students and first-time developers (like 1st-year club members) wh
 - **8 Dec 2026:** v2 phase 4 started: the Electron desktop app (`packages/desktop`). 14 controller/protocol tests and a 17-check smoke test that clicks through the real window (security checks, overview, masked diff, create/switch branch through dialogs, declined delete, palette). Next: a Windows installer.
 - **8 Dec 2026:** PowerShell fix. A fresh Windows PowerShell refused to run `tuggo` (Restricted execution policy blocks npm's `tuggo.ps1`). `tuggo doctor` now warns about it and `tuggo setup` offers to allow scripts for the current user (RemoteSigned, typed "yes"), with `tuggo.cmd` as the fallback. 7 new tests.
 - **9 Dec 2026:** v2 phase 4, packaging. Windows installer (`npm run package:desktop` → `Tuggo-Setup-0.4.0-x64.exe`, per-user, unsigned), app icons for all three systems, the window now served from `tuggo://app/`, Electron fuses on, and `npm run test:package`, which checks the packaged app's contents and fuses and starts the real `Tuggo.exe` on a temp repo (23 checks). Sign-in on macOS/Linux opens Terminal or a Linux terminal. 5 new tests. Still open: a clean-machine try-out, code signing, and building on a Mac and a Linux PC.
+- **9 Dec 2026:** Terminal fixes and desktop on hold. The VS Code extension (0.4.1) now offers the PowerShell "running scripts is disabled" fix and gives new terminals PATH folders saved after VS Code started; setup/doctor/sign-in work without an open folder. `tuggo setup` re-reads the saved PATH before and after installing Git/GitHub CLI and confirms each is on PATH for every new terminal; doctor explains "installed, but this window is older". 3 new unit tests, 1 new extension test. The desktop app is on hold. Competitors reviewed (section 6).

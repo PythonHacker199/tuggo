@@ -5,7 +5,20 @@ import type { Check } from '../types.ts';
 import * as git from '../git/queries.ts';
 import { hasCredentialsInUrl, parseGitHubUrl, redactUrl, stripCredentials } from '../git/helpers.ts';
 import { isRiskyFileName } from '../safety/secrets.ts';
-import { currentOs, findExeDir, policyVerdict, readExecutionPolicy, windowsToolDirs } from '../platform/platform.ts';
+import { currentOs, findExeDir, pathContains, policyVerdict, readExecutionPolicy, readWindowsPath, windowsToolDirs } from '../platform/platform.ts';
+import type { Tool } from '../platform/platform.ts';
+
+/** Windows: a tool that is installed but this window can't run. Explains why and what to do. */
+async function installedButHidden(r: CanCheck, tool: Tool, label: string): Promise<Check | null> {
+  if (currentOs() !== 'windows') return null;
+  const dir = findExeDir(windowsToolDirs(tool), tool === 'git' ? 'git.exe' : 'gh.exe');
+  if (!dir) return null;
+  const saved = `${(await readWindowsPath(r, 'Machine')) ?? ''};${(await readWindowsPath(r, 'User')) ?? ''}`;
+  if (pathContains(saved, dir, 'windows')) {
+    return { status: 'fail', label: `${label} is installed, but this window was opened before that`, detail: dir, fix: 'Close and reopen this terminal (and VS Code), then try again' };
+  }
+  return { status: 'fail', label: `${label} is installed but not on your PATH`, detail: dir, fix: 'tuggo setup (it adds it to your PATH)' };
+}
 
 export async function doctor(repo: CanCheck): Promise<Check[]> {
   const checks: Check[] = [];
@@ -18,9 +31,7 @@ export async function doctor(repo: CanCheck): Promise<Check[]> {
   if (gitVer) {
     add({ status: 'ok', label: 'Git installed', detail: gitVer });
   } else {
-    const dir = currentOs() === 'windows' ? findExeDir(windowsToolDirs('git'), 'git.exe') : null;
-    if (dir) add({ status: 'fail', label: 'Git is installed but not on your PATH', detail: dir, fix: 'tuggo setup (it can add Git to your PATH)' });
-    else add({ status: 'fail', label: 'Git not found', fix: 'tuggo setup' });
+    add((await installedButHidden(repo, 'git', 'Git')) ?? { status: 'fail', label: 'Git not found', fix: 'tuggo setup' });
   }
 
   if (gitVer) {
@@ -51,7 +62,8 @@ export async function doctor(repo: CanCheck): Promise<Check[]> {
     if (login) add({ status: 'ok', label: 'Signed in to GitHub', detail: login });
     else add({ status: 'warn', label: 'Not signed in to GitHub CLI', fix: 'tuggo setup  (or: gh auth login --web)' });
   } else {
-    add({ status: 'warn', label: 'GitHub CLI (gh) not installed', detail: 'needed to create repos and sign in safely', fix: 'tuggo setup' });
+    add((await installedButHidden(repo, 'gh', 'GitHub CLI (gh)'))
+      ?? { status: 'warn', label: 'GitHub CLI (gh) not installed', detail: 'needed to create repos and sign in safely', fix: 'tuggo setup' });
   }
 
   // Windows PowerShell blocks npm's tuggo.ps1 launcher unless scripts are allowed.

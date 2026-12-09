@@ -3,6 +3,8 @@
 // engine – here the approval is a modal dialog that shows the exact command.
 
 import * as vscode from 'vscode';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as core from '@tuggo/core';
 import type { Engine } from '@tuggo/core';
@@ -26,10 +28,23 @@ export interface TuggoApi {
   runInTerminal(cmd: string, args: readonly string[], cwd: string): Promise<number | null>;
   /** Recent text of the Tuggo log. */
   logText(): string;
+  /** Windows: re-read the saved PATH; returns folders newly given to VS Code's terminals. */
+  refreshTerminalPath(): Promise<string[]>;
+  /** Folders currently added to the PATH of new VS Code terminals. */
+  terminalPathDirs(): string[];
 }
 
 const LOG_MEMORY = 200_000;
 const REFRESH_DELAY_MS = 500;
+const PATH_RECHECK_MS = 60_000;
+const DONT_ASK_POWERSHELL = 'tuggo.powershell.dontAsk';
+
+/** Read-only queries outside any workflow (no repository needed). */
+const checker: core.CanCheck = { check: (cmd, args = [], options = {}) => core.run(cmd, args, options) };
+
+function setting(name: string): boolean {
+  return vscode.workspace.getConfiguration('tuggo').get<boolean>(name, true);
+}
 
 export function activate(context: vscode.ExtensionContext): TuggoApi {
   const channel = vscode.window.createOutputChannel('Tuggo');
@@ -156,12 +171,12 @@ export function activate(context: vscode.ExtensionContext): TuggoApi {
   // Running workflows
   // ---------------------------------------------------------------------------
 
-  async function runWorkflow<T>(title: string, fn: (engine: Engine) => Promise<T>): Promise<T | undefined> {
+  async function runWorkflow<T>(title: string, fn: (engine: Engine) => Promise<T>, { needsFolder = true } = {}): Promise<T | undefined> {
     if (busy) {
       void vscode.window.showInformationMessage(`Tuggo is still working on "${busy}". Wait for it to finish first.`);
       return undefined;
     }
-    const cwd = currentFolder();
+    const cwd = currentFolder() ?? (needsFolder ? undefined : homedir());
     if (!cwd) {
       void vscode.window.showWarningMessage('Open a folder first.');
       return undefined;
@@ -185,6 +200,60 @@ export function activate(context: vscode.ExtensionContext): TuggoApi {
       busy = undefined;
       await refresh();
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Terminals (Windows): programs installed after VS Code started, and PowerShell
+  // blocking npm launchers such as tuggo.ps1 ("running scripts is disabled").
+  // ---------------------------------------------------------------------------
+
+  // VS Code's terminals start with the PATH VS Code had when it started. A
+  // program installed later (Git, GitHub CLI) saves its folder in the PATH, but
+  // those terminals can't see it until VS Code restarts. New terminals get the
+  // missing folders here – only folders already in your saved PATH, so this is
+  // exactly what restarting VS Code would do. Nothing on the system changes.
+  const startupPath = process.env['PATH'];
+  const terminalEnv = context.environmentVariableCollection;
+  terminalEnv.persistent = false;
+  terminalEnv.description = 'Tuggo: programs installed after VS Code started (for example Git or GitHub CLI)';
+  let terminalDirs: string[] = [];
+  let lastPathCheck = 0;
+
+  async function refreshTerminalPath(): Promise<string[]> {
+    if (process.platform !== 'win32' || !setting('terminal.refreshPath')) return [];
+    lastPathCheck = Date.now();
+    const machine = (await core.readWindowsPath(checker, 'Machine')) ?? '';
+    const user = (await core.readWindowsPath(checker, 'User')) ?? '';
+    const missing = core.missingPathEntries([machine, user], startupPath, 'windows').filter((dir) => existsSync(dir));
+    await core.refreshProcessPath(checker); // Tuggo's own commands find them too
+    const fresh = missing.filter((dir) => !terminalDirs.includes(dir));
+    terminalDirs = missing;
+    if (missing.length) terminalEnv.append('PATH', `;${missing.join(';')}`);
+    else terminalEnv.delete('PATH');
+    if (fresh.length) {
+      log.appendLine(`New terminals can now use programs installed after VS Code started: ${fresh.join(', ')}`);
+      notify.info('Tuggo: programs installed after VS Code started (like Git or GitHub CLI) now work in new terminals. Close any terminal opened before and open a new one.');
+    }
+    return fresh;
+  }
+
+  async function checkPowerShell(): Promise<void> {
+    if (process.platform !== 'win32' || !setting('terminal.checkPowerShell')) return;
+    if (context.globalState.get<boolean>(DONT_ASK_POWERSHELL)) return;
+    const report = await core.readExecutionPolicy(checker);
+    if (!report) return;
+    const verdict = core.policyVerdict(report);
+    if (verdict === 'ok') return;
+    if (verdict === 'locked') {
+      log.appendLine('Your organisation blocks PowerShell scripts. In the terminal, type tuggo.cmd instead of tuggo.');
+      return;
+    }
+    const choice = await vscode.window.showWarningMessage(
+      'PowerShell is blocking scripts on this computer, so typing tuggo (or npm) in the terminal fails with "running scripts is disabled". Tuggo can fix this for your user account – it shows the exact command first.',
+      'Fix it…', 'Not now', "Don't ask again",
+    );
+    if (choice === 'Fix it…') await vscode.commands.executeCommand('tuggo.fixPowerShell');
+    else if (choice === "Don't ask again") await context.globalState.update(DONT_ASK_POWERSHELL, true);
   }
 
   async function repoRoot(): Promise<string | undefined> {
@@ -218,8 +287,22 @@ export function activate(context: vscode.ExtensionContext): TuggoApi {
     'tuggo.branch.create': (name) => runWorkflow('New branch', (e) => core.createBranch(e, typeof name === 'string' ? name : undefined)),
     'tuggo.branch.switch': (arg) => runWorkflow('Switch branch', (e) => core.switchBranch(e, branchName(arg))),
     'tuggo.branch.delete': (arg) => runWorkflow('Delete branch', (e) => core.deleteBranch(e, branchName(arg))),
-    'tuggo.signIn': () => runWorkflow('Sign in to GitHub', async (e) => (await e.runStep(core.signInStep)).status),
-    'tuggo.setup': () => runWorkflow('Set up Git and GitHub', async (e) => (await core.setup(e)).ok),
+    'tuggo.signIn': () => runWorkflow('Sign in to GitHub', async (e) => (await e.runStep(core.signInStep)).status, { needsFolder: false }),
+    'tuggo.setup': async () => {
+      const result = await runWorkflow('Set up Git and GitHub', (e) => core.setup(e), { needsFolder: false });
+      await refreshTerminalPath();
+      return result?.ok;
+    },
+    'tuggo.fixPowerShell': () => runWorkflow('Let PowerShell run tuggo', async (e) => {
+      const verdict = await core.ensurePowerShellCanRunTuggo(e);
+      if (verdict === 'ok') {
+        ui.success('PowerShell can run tuggo. Open a new terminal and type: tuggo');
+        notify.info('Tuggo: PowerShell can run scripts now. Open a new terminal and type tuggo.');
+      } else if (verdict === null) {
+        ui.info('This is only needed on Windows.');
+      }
+      return verdict;
+    }, { needsFolder: false }),
     'tuggo.doctor': () => runWorkflow('Check my setup', async (e) => {
       const checks = await core.doctor(e);
       log.appendLine('Read-only check – nothing is changed.');
@@ -230,7 +313,7 @@ export function activate(context: vscode.ExtensionContext): TuggoApi {
       if (verdict.ok) notify.info(verdict.text);
       else notify.warn(verdict.text);
       return checks;
-    }),
+    }, { needsFolder: false }),
     'tuggo.scan': () => runWorkflow('Scan for secrets', async (e) => {
       if (!(await core.openRepo(e))) return null;
       const report = await core.scanStaged(e);
@@ -275,7 +358,10 @@ export function activate(context: vscode.ExtensionContext): TuggoApi {
     watcher.onDidChange(onFileEvent),
     watcher.onDidDelete(onFileEvent),
     vscode.window.onDidChangeWindowState((s) => {
-      if (s.focused) scheduleRefresh();
+      if (!s.focused) return;
+      scheduleRefresh();
+      // Something may have been installed while VS Code was in the background.
+      if (Date.now() - lastPathCheck > PATH_RECHECK_MS) void refreshTerminalPath().catch(() => undefined);
     }),
     vscode.window.onDidChangeActiveTextEditor(() => {
       if (currentFolder() !== lastFolder) scheduleRefresh();
@@ -285,6 +371,11 @@ export function activate(context: vscode.ExtensionContext): TuggoApi {
   );
 
   void refresh();
+  // After start-up has settled: these spawn PowerShell, so keep them off the critical path.
+  const startupChecks = setTimeout(() => {
+    void refreshTerminalPath().catch(() => undefined).then(() => checkPowerShell()).catch(() => undefined);
+  }, 2000);
+  context.subscriptions.push({ dispose: () => clearTimeout(startupChecks) });
 
   return {
     refresh,
@@ -295,6 +386,8 @@ export function activate(context: vscode.ExtensionContext): TuggoApi {
     },
     runInTerminal,
     logText: () => memory,
+    refreshTerminalPath,
+    terminalPathDirs: () => [...terminalDirs],
   };
 }
 

@@ -6,19 +6,28 @@ import type { Option } from '../types.ts';
 import * as git from '../git/queries.ts';
 import { isValidEmail, noreplyEmail } from '../git/helpers.ts';
 import {
-  commandExists, currentOs, detectEditors, ensureOnWindowsPath, ensurePowerShellCanRunTuggo, findExeDir, installPlan, IDE_TIPS, windowsToolDirs,
+  commandExists, currentOs, detectEditors, ensureOnWindowsPath, ensurePowerShellCanRunTuggo, findExeDir, installPlan, IDE_TIPS, refreshProcessPath,
+  windowsToolDirs,
 } from '../platform/platform.ts';
 import type { EditorDef, InstallPlan, Os, Tool } from '../platform/platform.ts';
 
 export interface SetupResult {
   ok: boolean;
+  /** Tuggo added a folder to the saved user PATH. */
   pathChanged: boolean;
+  /** Something was installed or added to PATH: terminals and editors opened earlier must be reopened. */
+  restartNeeded: boolean;
+}
+
+interface SetupState {
+  pathChanged: boolean;
+  restartNeeded: boolean;
 }
 
 export async function setup(engine: Engine): Promise<SetupResult> {
   const { ui } = engine;
   const os = currentOs();
-  const state = { pathChanged: false };
+  const state: SetupState = { pathChanged: false, restartNeeded: false };
 
   ui.say('Tuggo setup');
   ui.note('Gets Git and GitHub ready on this computer. You will be asked before every change.');
@@ -27,6 +36,14 @@ export async function setup(engine: Engine): Promise<SetupResult> {
   // 0. PowerShell (Windows): only shown when it blocks the tuggo launcher.
   await ensurePowerShellCanRunTuggo(engine, os);
 
+  // Tools installed after this terminal opened are in the saved PATH but not
+  // in ours yet. Use them, instead of offering to install them again.
+  const late = await refreshProcessPath(engine, os);
+  if (late.length) {
+    state.restartNeeded = true;
+    ui.note(`Found programs installed after this window was opened: ${late.join(', ')}`);
+  }
+
   // 1. Git
   ui.heading('1. Git');
   let gitVer = await git.gitVersion(engine);
@@ -34,7 +51,7 @@ export async function setup(engine: Engine): Promise<SetupResult> {
   if (!gitVer) {
     ui.error('\nGit is still not available.');
     ui.say('Install it (see above), open a NEW terminal, then run tuggo setup again.');
-    return { ok: false, pathChanged: state.pathChanged };
+    return { ok: false, ...state };
   }
   ui.success(gitVer);
 
@@ -63,14 +80,17 @@ export async function setup(engine: Engine): Promise<SetupResult> {
   const editor = await setupEditor(engine, os);
 
   ui.heading('Setup finished');
-  if (state.pathChanged) ui.warn('Your PATH was changed: close this terminal and your IDE, then open them again.');
+  if (state.pathChanged || state.restartNeeded) {
+    ui.warn('Close this terminal and your editor (VS Code etc.), then open them again – only then can they find');
+    ui.warn('the programs that were just installed or added to your PATH.');
+  }
   const tip = editor ? IDE_TIPS[editor.id] : undefined;
   if (tip) ui.info(tip);
   ui.say('Run tuggo doctor any time to check, and tuggo push inside a project to upload it.');
-  return { ok: true, pathChanged: state.pathChanged };
+  return { ok: true, ...state };
 }
 
-async function ensureTool(engine: Engine, tool: Tool, os: Os, state: { pathChanged: boolean }): Promise<string | null> {
+async function ensureTool(engine: Engine, tool: Tool, os: Os, state: SetupState): Promise<string | null> {
   const { ui } = engine;
   const label = tool === 'git' ? 'Git' : 'GitHub CLI (gh)';
   const versionOf = tool === 'git' ? git.gitVersion : git.ghVersion;
@@ -85,9 +105,17 @@ async function ensureTool(engine: Engine, tool: Tool, os: Os, state: { pathChang
     } else {
       const plan = installPlan(tool, os, { hasWinget: Boolean(await commandExists(engine, 'winget', os)) });
       if (!(await runInstallPlan(engine, plan, label))) return null;
+      state.restartNeeded = true;
+      // The installer saved its folder in PATH; pick it up without reopening the terminal.
+      await refreshProcessPath(engine, os);
       dir = findExeDir(dirs, exe);
     }
-    if (dir && (await ensureOnWindowsPath(engine, dir)) === 'added') state.pathChanged = true;
+    // Make sure the folder is in the saved PATH too, so every new terminal and editor finds it.
+    if (dir) {
+      const outcome = await ensureOnWindowsPath(engine, dir);
+      if (outcome === 'added') state.pathChanged = true;
+      if (outcome === 'present' || outcome === 'added') ui.success(`${label} is on your PATH, so it works in every new terminal: ${dir}`);
+    }
     return versionOf(engine);
   }
 

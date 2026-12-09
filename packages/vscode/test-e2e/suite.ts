@@ -224,6 +224,13 @@ test('programs that need a terminal run in a VS Code terminal', async () => {
   assert.equal(code, 0);
 });
 
+test('new terminals get PATH folders saved after VS Code started (Windows)', async () => {
+  const fresh = await api.refreshTerminalPath();
+  assert.ok(Array.isArray(fresh));
+  for (const dir of api.terminalPathDirs()) assert.ok(!/%/.test(dir), `expanded: ${dir}`);
+  assert.deepEqual(await api.refreshTerminalPath(), [], 'a second check adds nothing new');
+});
+
 // ---------------------------------------------------------------------------
 
 export async function run(): Promise<void> {

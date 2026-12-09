@@ -77,6 +77,7 @@ writeFileSync(join(userData, 'User', 'settings.json'), JSON.stringify({
   'chat.disableAIFeatures': true,
   'workbench.startupEditor': 'none',
   'security.workspace.trust.enabled': false,
+  'tuggo.terminal.checkPowerShell': false,
 }, null, 2));
 
 let exitCode = 0;
