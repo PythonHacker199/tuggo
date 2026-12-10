@@ -61,6 +61,29 @@ Marketplace's own page doesn't need Azure DevOps at all.
 4. Upload `packages/vscode/dist/tuggo-vscode.vsix`. Verification usually takes a few minutes.
 5. Check it: `npx vsce show tuggo.tuggo-vscode` (from `packages/vscode`) shows the new version.
 
+## The CLI on npm (`@tuggo/cli`)
+
+npm refused the plain name `tuggo` as "too similar to existing package turbo", so the CLI is
+published under the `tuggo` npm organisation as `@tuggo/cli`. The command is still `tuggo`.
+The package is one bundled file (`dist/bin.js`, built by `packages/cli/scripts/build.ts`) with
+`@tuggo/core` inside, so it has no dependencies.
+
+Every release:
+
+1. Bump `"version"` in `packages/cli/package.json`.
+2. From the project root: `npm run check`, then try the package: `npm run pack:cli` creates
+   `packages/cli/tuggo-cli-<version>.tgz`; install it with `npm install -g <that file>` and run `tuggo doctor`.
+3. Publish (npm requires two-factor authentication for publishing):
+
+   ```powershell
+   npm.cmd publish -w @tuggo/cli --auth-type=legacy
+   ```
+
+   Enter the one-time code from your authenticator app when asked. Use `npm.cmd` in PowerShell if
+   scripts are blocked. If the browser approval flow fails with `404 … /-/v1/done`, it expired:
+   run the command again and approve faster, or use `--auth-type=legacy` as above.
+4. Check it: `npm view @tuggo/cli version`.
+
 ## Notes
 
 - **The GitHub repository is private**, so the manifest has no `repository` field and the

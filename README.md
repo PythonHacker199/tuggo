@@ -50,6 +50,16 @@ Tuggo handles all of these, and explains each step in plain English.
 You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
+npm install -g @tuggo/cli
+tuggo setup
+```
+
+The npm package is [`@tuggo/cli`](https://www.npmjs.com/package/@tuggo/cli); the command it installs is `tuggo`.
+It is one readable file with no dependencies.
+
+From source (for development):
+
+```bash
 git clone https://github.com/PythonHacker199/tuggo.git
 cd tuggo
 npm install                 # TypeScript compiler (development only)
