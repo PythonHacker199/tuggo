@@ -11,12 +11,9 @@ signs you in to GitHub the official way, and walks you through every push one st
 Before it changes anything it shows you the exact command and asks **"Run this?"**.
 It also checks your files for passwords and API keys and stops them from being uploaded.
 
-```text
-▸ Save a snapshot (commit)
-  Records the staged files with your message. Nothing is uploaded yet.
-  $ git commit -m "Add login page"
-? Run this? (Y/n)
-```
+<p align="center"><img src="assets/demo-save.gif" width="760" alt="Demo of tuggo save: a .env file with an API key is picked for the commit, Tuggo blocks it and shows the key masked, moves it to .gitignore, then shows each git command and asks before committing the rest"></p>
+
+*`tuggo save` stops a `.env` file with an API key, keeps it out of Git, and commits the rest – asking before every command. (The key in the demo is fake.)*
 
 ## Why
 
